@@ -99,6 +99,14 @@ class ProjectsViewModel(
         }
     }
 
+    fun renameProject(projectId: String, newName: String) {
+        viewModelScope.launch {
+            repository.renameProject(currentUserId, projectId, newName)
+                .onSuccess { _toastEvents.tryEmit("تم تحديث اسم المشروع") }
+                .onFailure { _toastEvents.tryEmit(it.localizedMessage ?: "فشل تحديث اسم المشروع") }
+        }
+    }
+
     fun deleteProject(projectId: String) {
         viewModelScope.launch {
             if (_selectedProjectId.value == projectId) {

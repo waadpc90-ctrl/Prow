@@ -4,10 +4,12 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,12 +33,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Architecture
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -50,6 +55,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -90,6 +98,7 @@ fun ProjectDetailSheet(
     project: ProjectDocument,
     notesState: UiState<List<SiteNoteDocument>>,
     fallbackCurrency: String,
+    onRenameProject: (String) -> Unit,
     onAddTextNote: (String) -> Unit,
     onAddImageNote: (String) -> Unit,
     onDeleteNote: (String) -> Unit,
@@ -103,6 +112,9 @@ fun ProjectDetailSheet(
 
     var activeTab by remember { mutableIntStateOf(0) }
     var noteDraft by remember { mutableStateOf("") }
+    var showRenameDialog by remember { mutableStateOf(false) }
+    var renameDraft by remember(project.name) { mutableStateOf(project.name) }
+    var lightboxItem by remember { mutableStateOf<Pair<Bitmap, String>?>(null) }
 
     // Zero-permission Android Photo Picker (Play Policy compliant)
     val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -175,6 +187,21 @@ fun ProjectDetailSheet(
                             color = MaterialTheme.colorScheme.outline
                         )
                     }
+                }
+                IconButton(
+                    onClick = {
+                        renameDraft = project.name
+                        showRenameDialog = true
+                    },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("proj_rename_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = "تعديل اسم المشروع",
+                        tint = wade.cyberBlue
+                    )
                 }
             }
         }
@@ -526,6 +553,7 @@ fun ProjectDetailSheet(
                                 items(notesState.data, key = { it.id }) { note ->
                                     SiteNoteCard(
                                         note = note,
+                                        onOpenPhoto = { bmp, cap -> lightboxItem = bmp to cap },
                                         onDelete = { onDeleteNote(note.id) }
                                     )
                                 }
@@ -601,11 +629,105 @@ fun ProjectDetailSheet(
             }
         }
     }
+
+    if (showRenameDialog) {
+        AlertDialog(
+            onDismissRequest = { showRenameDialog = false },
+            title = { Text("تعديل اسم المشروع") },
+            text = {
+                OutlinedTextField(
+                    value = renameDraft,
+                    onValueChange = { renameDraft = it },
+                    placeholder = { Text("الاسم الجديد للمشروع") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("proj_rename_input")
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val trimmed = renameDraft.trim()
+                        if (trimmed.isNotEmpty()) {
+                            onRenameProject(trimmed)
+                            showRenameDialog = false
+                        }
+                    },
+                    modifier = Modifier.testTag("proj_rename_confirm")
+                ) { Text(stringResource(R.string.action_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRenameDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
+    lightboxItem?.let { (bmp, caption) ->
+        Dialog(
+            onDismissRequest = { lightboxItem = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.94f))
+                    .clickable { lightboxItem = null }
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+            ) {
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = caption.ifBlank { "معاينة الصورة" },
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp)
+                )
+                IconButton(
+                    onClick = { lightboxItem = null },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(16.dp)
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.65f))
+                        .testTag("photo_lightbox_close")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.action_close),
+                        tint = Color.White
+                    )
+                }
+                if (caption.isNotBlank()) {
+                    Surface(
+                        color = Color.Black.copy(alpha = 0.7f),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(20.dp)
+                    ) {
+                        Text(
+                            text = caption,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
 private fun SiteNoteCard(
     note: SiteNoteDocument,
+    onOpenPhoto: (Bitmap, String) -> Unit,
     onDelete: () -> Unit
 ) {
     val wade = LocalWadeColors.current
@@ -632,6 +754,7 @@ private fun SiteNoteCard(
                             .fillMaxWidth()
                             .height(220.dp)
                             .clip(RoundedCornerShape(14.dp))
+                            .clickable { onOpenPhoto(bitmap, note.caption) }
                     )
                 }
                 if (note.caption.isNotBlank()) {

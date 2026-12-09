@@ -20,8 +20,8 @@ android {
     applicationId = "com.aistudio.wadepro.kzmrxv"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = 2
+    versionName = "4.3"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -152,6 +152,7 @@ val installerHtmlFile = rootProject.layout.projectDirectory.file("WadePro_APK_In
 val apkPartsDir = rootProject.layout.projectDirectory.dir("apk_parts").asFile
 
 tasks.register("generateApkDownloadPage") {
+  mustRunAfter("assembleDebug")
   val apkProvider = debugApkPath
   val outHtml = installerHtmlFile
   val partsFolder = apkPartsDir
@@ -169,12 +170,13 @@ tasks.register("generateApkDownloadPage") {
 
       val chunkSize = 2_400_000 // ~2.4 MB per UTF-8 text file
       val chunks = b64.chunked(chunkSize)
+      val buildTag = "v43_${System.currentTimeMillis()}"
       val scriptTags = StringBuilder()
       chunks.forEachIndexed { idx, part ->
         val partIndex = idx + 1
         val partFile = partsFolder.resolve("apk_part_$partIndex.js")
         partFile.writeText("window.APK_PARTS = window.APK_PARTS || {};\nwindow.APK_PARTS[$partIndex] = \"$part\";\n")
-        scriptTags.append("  <script src=\"apk_parts/apk_part_$partIndex.js\"></script>\n")
+        scriptTags.append("  <script src=\"apk_parts/apk_part_$partIndex.js?v=$buildTag\"></script>\n")
       }
 
       outHtml.writeText(
@@ -204,8 +206,8 @@ tasks.register("generateApkDownloadPage") {
 </head>
 <body>
   <div class="card">
-    <h1>WADE PRO V42 — APK</h1>
-    <p id="subtitle">جاري فحص أجزاء ملف التطبيق ($sizeMb MB)...</p>
+    <h1>WADE PRO V43 — APK</h1>
+    <p id="subtitle">جاري فحص أجزاء ملف التطبيق الإصدار 4.3 ($sizeMb MB)...</p>
 
     <div id="pickerSection" class="hidden">
       <div class="hint">

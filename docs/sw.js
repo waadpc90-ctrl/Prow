@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wade-pro-pwa-v43-3';
+const CACHE_NAME = 'wade-pro-pwa-v43-4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -25,6 +25,13 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
+
+  // Never cache APK installer or apk_parts so Android always gets the latest APK build
+  const url = req.url || '';
+  if (url.includes('WadePro_APK_Installer.html') || url.includes('/apk_parts/')) {
+    event.respondWith(fetch(req, { cache: 'no-store' }));
+    return;
+  }
 
   // Network-first for HTML navigation so updates land quickly, with offline cache fallback
   if (req.mode === 'navigate') {

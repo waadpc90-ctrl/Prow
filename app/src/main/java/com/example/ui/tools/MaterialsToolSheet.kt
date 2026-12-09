@@ -24,8 +24,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Warning
@@ -52,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -95,6 +100,7 @@ fun MaterialsToolSheet(
     onClose: () -> Unit
 ) {
     BackHandler(onBack = onClose)
+    val context = LocalContext.current
     val wade = LocalWadeColors.current
     val effectiveWaste = state.wasteOverridePercent ?: wastePercent
 
@@ -420,23 +426,68 @@ fun MaterialsToolSheet(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = result.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = wade.cyberBlue,
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier.weight(1f)
-                                )
-                                Surface(
-                                    shape = RoundedCornerShape(20.dp),
-                                    color = wade.dataYellow.copy(alpha = 0.18f),
-                                    border = BorderStroke(1.dp, wade.dataYellow.copy(alpha = 0.4f))
                                 ) {
                                     Text(
-                                        text = "تقدير تقريبي ±",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = wade.dataYellow,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        text = result.title,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = wade.cyberBlue
                                     )
+                                    Surface(
+                                        shape = RoundedCornerShape(20.dp),
+                                        color = wade.dataYellow.copy(alpha = 0.18f),
+                                        border = BorderStroke(1.dp, wade.dataYellow.copy(alpha = 0.4f))
+                                    ) {
+                                        Text(
+                                            text = "تقديري ±",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = wade.dataYellow,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
+                                Surface(
+                                    onClick = {
+                                        val copyText = buildString {
+                                            append("تخمين مواد (تقديري) — ${result.title}\n")
+                                            append("${result.primaryLabel}: ${result.primaryValue}\n")
+                                            if (result.estimatedRange.isNotBlank()) {
+                                                append("النطاق المتوقع: ${result.estimatedRange}\n")
+                                            }
+                                            result.extraLines.forEach { (k, v) ->
+                                                append("• $k: $v\n")
+                                            }
+                                            append("تنبيه هندسي: كميات المواد تخمينية تقريبية وقد تختلف عن الكمية الفعلية في الموقع؛ يُنصح بالمراجعة الميدانية قبل الشراء.")
+                                        }
+                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                        cm.setPrimaryClip(ClipData.newPlainText("Wade Pro Estimate", copyText))
+                                        onShowMessage("تم نسخ التقدير مع التنبيه الهندسي")
+                                    },
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    border = BorderStroke(1.dp, wade.glassBorder),
+                                    modifier = Modifier.testTag("mat_copy_button")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.ContentCopy,
+                                            contentDescription = "نسخ التقدير",
+                                            tint = MaterialTheme.colorScheme.outline,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Text(
+                                            text = "نسخ",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
                                 }
                             }
 

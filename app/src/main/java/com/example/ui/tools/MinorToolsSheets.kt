@@ -34,11 +34,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -46,6 +48,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -69,6 +73,7 @@ import com.example.hardware.FeedbackSoundEngine
 import com.example.hardware.LevelReading
 import com.example.hardware.SpiritLevelSensor
 import com.example.ui.components.LaserInputField
+import com.example.ui.components.SegmentedToggleRow
 import com.example.ui.components.ToolHeaderBar
 import com.example.ui.components.normalizeNumericInput
 import com.example.ui.theme.DigitalDisplayStyle
@@ -223,9 +228,10 @@ fun StakeOutToolSheet(
     }
 }
 
-// ==================== 2. DIGITAL SPIRIT LEVEL ====================
+// ==================== 2. DIGITAL SPIRIT LEVEL (HORIZ + VERT + ZERO) ====================
 @Composable
 fun SpiritLevelToolSheet(
+    onShowMessage: (String) -> Unit = {},
     onClose: () -> Unit
 ) {
     BackHandler(onBack = onClose)
@@ -234,8 +240,19 @@ fun SpiritLevelToolSheet(
     val sensor = remember(context) { SpiritLevelSensor(context) }
     val reading by sensor.observeLevel().collectAsStateWithLifecycle(initialValue = LevelReading())
 
+    // 0 = Horizontal (0° surface), 1 = Vertical (90° wall / plumb)
+    var levelModeIndex by remember { mutableIntStateOf(0) }
+    var zeroOffset by remember { mutableFloatStateOf(0f) }
+
+    val isVertical = levelModeIndex == 1
+    val rawAngle = if (isVertical) (90f - abs(reading.pitchDegrees)) else reading.pitchDegrees
+    val calibratedAngle = rawAngle - zeroOffset
+    val isBalanced = reading.sensorAvailable &&
+        abs(calibratedAngle) < 0.8f &&
+        (isVertical || abs(reading.rollDegrees) < 1.2f)
+
     val bubbleColor by animateColorAsState(
-        targetValue = if (reading.isLevel) wade.successGreen else wade.dataYellow,
+        targetValue = if (isBalanced) wade.successGreen else wade.dataYellow,
         label = "levelBubbleColor"
     )
 
@@ -255,20 +272,30 @@ fun SpiritLevelToolSheet(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceEvenly
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
+            SegmentedToggleRow(
+                options = listOf("أفقي (سطح 0°)", "عمودي (جدار 90°)"),
+                selectedIndex = levelModeIndex,
+                onSelect = { idx ->
+                    levelModeIndex = idx
+                    zeroOffset = 0f
+                },
+                activeColor = wade.dataYellow
+            )
+
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = if (reading.isLevel) wade.successGreen.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceContainer,
+                color = if (isBalanced) wade.successGreen.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceContainer,
                 border = BorderStroke(1.dp, bubbleColor.copy(alpha = 0.45f))
             ) {
                 Text(
                     text = if (!reading.sensorAvailable) {
                         "حساس الميلان غير متوفر في هذا الجهاز"
-                    } else if (reading.isLevel) {
-                        "مستوى أفقي متوازن تماماً"
+                    } else if (isBalanced) {
+                        if (isVertical) "عمودي (شاقولي) متوازن تماماً" else "مستوى أفقي متوازن تماماً"
                     } else {
                         "الحساسات نشطة مباشرة"
                     },
@@ -280,14 +307,18 @@ fun SpiritLevelToolSheet(
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "${String.format(Locale.US, "%.1f", abs(reading.pitchDegrees))}°",
+                    text = "${String.format(Locale.US, "%.1f", abs(calibratedAngle))}°",
                     style = MaterialTheme.typography.displayLarge,
                     color = bubbleColor,
                     modifier = Modifier.testTag("level_angle_text")
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "ميلان جانبي: ${String.format(Locale.US, "%.1f", reading.rollDegrees)}°",
+                    text = if (isVertical) {
+                        "وضعية الجدار 90°${if (abs(zeroOffset) > 0.05f) " • معاير" else ""}"
+                    } else {
+                        "ميلان جانبي: ${String.format(Locale.US, "%.1f", reading.rollDegrees)}°${if (abs(zeroOffset) > 0.05f) " • معاير" else ""}"
+                    },
                     style = DigitalTechnicalStyle,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -298,7 +329,7 @@ fun SpiritLevelToolSheet(
             val dialBg = MaterialTheme.colorScheme.surfaceContainerLow
             Canvas(
                 modifier = Modifier
-                    .size(230.dp)
+                    .size(224.dp)
                     .testTag("level_bubble_canvas")
             ) {
                 val r = size.minDimension / 2f
@@ -312,12 +343,60 @@ fun SpiritLevelToolSheet(
                 drawLine(dialBorder, Offset(center.x, 0f), Offset(center.x, size.height), strokeWidth = 1.5.dp.toPx())
 
                 val maxOffset = r - 28.dp.toPx()
-                val dx = (reading.rollDegrees / 45f).coerceIn(-1f, 1f) * maxOffset
-                val dy = (reading.pitchDegrees / 45f).coerceIn(-1f, 1f) * maxOffset
+                val dx = if (isVertical) {
+                    (calibratedAngle / 45f).coerceIn(-1f, 1f) * maxOffset
+                } else {
+                    (reading.rollDegrees / 45f).coerceIn(-1f, 1f) * maxOffset
+                }
+                val dy = if (isVertical) {
+                    0f
+                } else {
+                    (calibratedAngle / 45f).coerceIn(-1f, 1f) * maxOffset
+                }
                 val bubbleCenter = Offset(center.x + dx, center.y + dy)
 
                 drawCircle(color = bubbleColor.copy(alpha = 0.25f), radius = 32.dp.toPx(), center = bubbleCenter)
                 drawCircle(color = bubbleColor, radius = 20.dp.toPx(), center = bubbleCenter)
+            }
+
+            // Calibration Row (Zero / Reset)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Button(
+                    onClick = {
+                        zeroOffset = rawAngle
+                        onShowMessage("تم تصفير الميزان عند الوضعية الحالية")
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = wade.dataYellow,
+                        contentColor = Color(0xFF0B111E)
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .testTag("level_zero_button")
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("تصفير للمعايرة")
+                }
+                if (abs(zeroOffset) > 0.05f) {
+                    OutlinedButton(
+                        onClick = {
+                            zeroOffset = 0f
+                            onShowMessage("تمت إعادة المعايرة الافتراضية")
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("level_reset_button")
+                    ) {
+                        Text("إلغاء التصفير")
+                    }
+                }
             }
         }
     }

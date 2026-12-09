@@ -274,6 +274,8 @@ fun MainShellScreen(
                         when (currentTab) {
                             AppTab.HOME -> HomeTabScreen(
                                 projectsState = projectsState,
+                                wastePercent = settings.wastePercent,
+                                isSunMode = settings.sunMode,
                                 onAddProjectClick = { showNewProjectDialog = true },
                                 onOpenProject = { proj -> projectsVm.selectProject(proj.id) },
                                 onDeleteProject = { proj -> projectsVm.deleteProject(proj.id) },
@@ -357,6 +359,7 @@ fun MainShellScreen(
                     onClose = { activeTool = null }
                 )
                 EngineeringTool.LEVEL -> SpiritLevelToolSheet(
+                    onShowMessage = ::showToast,
                     onClose = { activeTool = null }
                 )
                 EngineeringTool.PYTHAGORAS -> PythagorasToolSheet(
@@ -388,6 +391,7 @@ fun MainShellScreen(
                     project = proj,
                     notesState = notesState,
                     fallbackCurrency = settings.currency,
+                    onRenameProject = { newName -> projectsVm.renameProject(proj.id, newName) },
                     onAddTextNote = { text -> projectsVm.addTextNote(proj.id, text) },
                     onAddImageNote = { b64 -> projectsVm.addImageNote(proj.id, b64) },
                     onDeleteNote = { noteId -> projectsVm.deleteNote(proj.id, noteId) },

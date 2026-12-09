@@ -49,6 +49,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -67,6 +69,8 @@ import java.util.Locale
 @Composable
 fun HomeTabScreen(
     projectsState: UiState<List<ProjectDocument>>,
+    wastePercent: Int,
+    isSunMode: Boolean,
     onAddProjectClick: () -> Unit,
     onOpenProject: (ProjectDocument) -> Unit,
     onDeleteProject: (ProjectDocument) -> Unit,
@@ -76,8 +80,25 @@ fun HomeTabScreen(
     var searchQuery by remember { mutableStateOf("") }
     var projectToDelete by remember { mutableStateOf<ProjectDocument?>(null) }
 
+    val gridDotColor = wade.cyberBlue.copy(alpha = 0.09f)
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .drawBehind {
+                if (!isSunMode) {
+                    val step = 22.dp.toPx()
+                    val dotR = 1.dp.toPx()
+                    var y = step / 2f
+                    while (y < size.height) {
+                        var x = step / 2f
+                        while (x < size.width) {
+                            drawCircle(color = gridDotColor, radius = dotR, center = Offset(x, y))
+                            x += step
+                        }
+                        y += step
+                    }
+                }
+            },
         contentAlignment = Alignment.TopCenter
     ) {
         LazyColumn(
@@ -91,7 +112,6 @@ fun HomeTabScreen(
             item {
                 val projectsList = (projectsState as? UiState.Success)?.data ?: emptyList()
                 val totalArea = projectsList.sumOf { it.netArea }
-                val totalMaterialsCount = projectsList.sumOf { it.materials.size }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -109,8 +129,8 @@ fun HomeTabScreen(
                         modifier = Modifier.weight(1.25f)
                     )
                     KpiMiniCard(
-                        label = "تقديرات مواد",
-                        value = "$totalMaterialsCount",
+                        label = "هامش التلف",
+                        value = "$wastePercent%",
                         accent = wade.dataYellow,
                         modifier = Modifier.weight(1f)
                     )
@@ -160,14 +180,24 @@ fun HomeTabScreen(
                                     shape = RoundedCornerShape(14.dp),
                                     color = wade.cyberBlue,
                                     modifier = Modifier
-                                        .size(48.dp)
+                                        .height(48.dp)
                                         .testTag("add_project_button")
                                 ) {
-                                    Box(contentAlignment = Alignment.Center) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
                                         Icon(
                                             imageVector = Icons.Default.Add,
                                             contentDescription = stringResource(R.string.cd_add_project),
-                                            tint = Color.White
+                                            tint = Color.White,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = "مشروع",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = Color.White
                                         )
                                     }
                                 }
@@ -206,7 +236,7 @@ fun HomeTabScreen(
                                 }
                                 is UiState.Success -> {
                                     val projects = projectsState.data
-                                    if (projects.size > 3) {
+                                    if (projects.size >= 2) {
                                         OutlinedTextField(
                                             value = searchQuery,
                                             onValueChange = { searchQuery = it },
@@ -463,6 +493,13 @@ private fun ProjectRowCard(
                                 text = "${String.format(Locale.US, "%.1f", project.netArea)} m²",
                                 style = DigitalTechnicalStyle.copy(fontSize = MaterialTheme.typography.labelSmall.fontSize),
                                 color = wade.successGreen
+                            )
+                        }
+                        if (project.materials.isNotEmpty()) {
+                            Text(
+                                text = "• ${project.materials.size} مواد",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = wade.dataYellow
                             )
                         }
                     }

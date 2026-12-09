@@ -139,6 +139,30 @@ class ProjectRepository(
         }
     }
 
+    suspend fun renameProject(userId: String, projectId: String, rawName: String): Result<Unit> {
+        val name = rawName.trim().take(120)
+        if (name.isEmpty()) return Result.failure(IllegalArgumentException("يرجى إدخال اسم صحيح للمشروع"))
+        var docPath = "users/$userId/projects/$projectId"
+        return try {
+            val uid = requireUserId(userId)
+            require(projectId.isNotBlank())
+            val docRef = db.collection("users").document(uid).collection("projects").document(projectId)
+            docPath = docRef.path
+            docRef.update(
+                mapOf(
+                    "name" to name,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
     suspend fun deleteProject(userId: String, projectId: String): Result<Unit> {
         var docPath = "users/$userId/projects/$projectId"
         return try {
