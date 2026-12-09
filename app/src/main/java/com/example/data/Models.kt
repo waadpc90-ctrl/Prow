@@ -40,6 +40,18 @@ enum class MaterialCategory(val key: String, val label: String) {
     GYPSUM("gypsum", "سقوف")
 }
 
+enum class ConcreteMixRatio(
+    val code: String,
+    val label: String,
+    val cementBagsPerM3: Double,
+    val sandM3PerM3: Double,
+    val gravelM3PerM3: Double
+) {
+    M10_1_3_6("1:3:6", "1:3:6 نظافة", 4.5, 0.48, 0.96),
+    M20_1_2_4("1:2:4", "1:2:4 قياسي", 6.5, 0.45, 0.90),
+    M25_1_15_3("1:1.5:3", "1:1.5:3 مسلح", 8.0, 0.42, 0.84)
+}
+
 data class AppSettings(
     val currency: String = "IQD",
     val wastePercent: Int = 5,
@@ -105,7 +117,9 @@ data class MaterialEstimate(
     val summary: String = "",
     val primaryLabel: String = "",
     val primaryValue: String = "",
-    val extraLines: List<Pair<String, String>> = emptyList()
+    val extraLines: List<Pair<String, String>> = emptyList(),
+    val estimatedRange: String = "",
+    val assumptionNote: String = ""
 ) {
     fun toFirestoreMap(): Map<String, Any> = mapOf(
         "categoryKey" to categoryKey,

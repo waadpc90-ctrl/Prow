@@ -350,10 +350,27 @@ fun ProjectDetailSheet(
                                 modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Inventory2, contentDescription = null, tint = wade.dataYellow, modifier = Modifier.size(20.dp))
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("المواد المحسوبة", style = MaterialTheme.typography.titleMedium, color = wade.dataYellow)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.Inventory2, contentDescription = null, tint = wade.dataYellow, modifier = Modifier.size(20.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("المواد المقدرة", style = MaterialTheme.typography.titleMedium, color = wade.dataYellow)
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(20.dp),
+                                        color = wade.dataYellow.copy(alpha = 0.16f)
+                                    ) {
+                                        Text(
+                                            text = "تقديري ±",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = wade.dataYellow,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
                                 }
                                 HorizontalDivider(color = wade.glassBorder)
                                 materials.values.forEach { m ->
@@ -367,6 +384,19 @@ fun ProjectDetailSheet(
                                             Text(m.summary, style = MaterialTheme.typography.bodySmall)
                                         }
                                     }
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = wade.dataYellow.copy(alpha = 0.1f),
+                                    border = BorderStroke(1.dp, wade.dataYellow.copy(alpha = 0.35f)),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = "تنبيه هندسي: كميات المواد تخمينية تقريبية وقد تختلف عن الكمية الفعلية في الموقع؛ يُنصح بالمراجعة الميدانية قبل الشراء.",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = wade.dataYellow,
+                                        modifier = Modifier.padding(10.dp)
+                                    )
                                 }
                             }
                         }

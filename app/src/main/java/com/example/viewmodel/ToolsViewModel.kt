@@ -1,6 +1,7 @@
 package com.example.viewmodel
 
 import androidx.lifecycle.ViewModel
+import com.example.data.ConcreteMixRatio
 import com.example.data.DeductionMode
 import com.example.data.MaterialCategory
 import com.example.data.MaterialEstimate
@@ -49,9 +50,13 @@ data class MaterialsUiState(
     val brickWallThicknessCm: Int = 24,
     val lengthInput: String = "",
     val heightOrWidthInput: String = "",
+    val deductionSqmInput: String = "",
+    val wasteOverridePercent: Int? = null,
     val paintLayers: Int = 2,
     val tileAreaSqm: Double = 0.36,
     val concreteThicknessMeters: String = "0.10",
+    val concreteMixRatio: ConcreteMixRatio = ConcreteMixRatio.M20_1_2_4,
+    val disclaimerAccepted: Boolean = false,
     val lastResult: MaterialEstimate? = null
 )
 
@@ -228,109 +233,184 @@ class ToolsViewModel : ViewModel() {
     }
 
     // --- 2. Materials Estimator ---
+    private fun parseDecimal(raw: String): Double? {
+        if (raw.isBlank()) return null
+        val sb = StringBuilder(raw.length)
+        for (ch in raw.trim()) {
+            when (ch) {
+                in '٠'..'٩' -> sb.append('0' + (ch - '٠'))
+                in '۰'..'۹' -> sb.append('0' + (ch - '۰'))
+                '،', ',' -> sb.append('.')
+                else -> sb.append(ch)
+            }
+        }
+        return sb.toString().toDoubleOrNull()
+    }
+
     fun selectMaterialCategory(cat: MaterialCategory) =
-        _materials.update { it.copy(selectedCategory = cat, lastResult = null) }
+        _materials.update { it.copy(selectedCategory = cat, lastResult = null, disclaimerAccepted = false) }
     fun setBrickThickness(cm: Int) = _materials.update { it.copy(brickWallThicknessCm = cm) }
     fun setMatLength(v: String) = _materials.update { it.copy(lengthInput = v) }
     fun setMatHeight(v: String) = _materials.update { it.copy(heightOrWidthInput = v) }
+    fun setMatDeduction(v: String) = _materials.update { it.copy(deductionSqmInput = v) }
+    fun setMatWasteOverride(percent: Int) = _materials.update { it.copy(wasteOverridePercent = percent) }
     fun setPaintLayers(layers: Int) = _materials.update { it.copy(paintLayers = layers) }
     fun setTileSize(areaSqm: Double) = _materials.update { it.copy(tileAreaSqm = areaSqm) }
     fun setConcreteThickness(v: String) = _materials.update { it.copy(concreteThicknessMeters = v) }
+    fun setConcreteMixRatio(ratio: ConcreteMixRatio) = _materials.update { it.copy(concreteMixRatio = ratio) }
+    fun setMatDisclaimerAccepted(accepted: Boolean) = _materials.update { it.copy(disclaimerAccepted = accepted) }
 
-    fun calculateMaterial(wastePercent: Int): String? {
+    fun calculateMaterial(defaultWastePercent: Int): String? {
         val st = _materials.value
-        val l = st.lengthInput.toDoubleOrNull() ?: 0.0
-        val h = st.heightOrWidthInput.toDoubleOrNull() ?: 0.0
+        val l = parseDecimal(st.lengthInput) ?: 0.0
+        val h = parseDecimal(st.heightOrWidthInput) ?: 0.0
         if (l <= 0.0 || h <= 0.0) return "يرجى إدخال الطول والارتفاع/العرض"
 
-        val area = l * h
+        val grossArea = l * h
+        val deduction = (parseDecimal(st.deductionSqmInput) ?: 0.0).coerceAtLeast(0.0)
+        if (deduction >= grossArea) return "مساحة خصم الفتحات أكبر من أو تساوي المساحة الكلية"
+
+        val area = max(0.01, grossArea - deduction)
+        val wastePercent = st.wasteOverridePercent ?: defaultWastePercent
         val wm = 1.0 + (wastePercent / 100.0)
+        val areaStr = String.format(Locale.US, "%.2f", area)
 
         val estimate = when (st.selectedCategory) {
             MaterialCategory.BRICK -> {
                 val perSqm = if (st.brickWallThicknessCm == 24) 110.0 else 55.0
+                val netBricks = ceil(area * perSqm).toInt()
                 val bricks = ceil(area * perSqm * wm).toInt()
+                val minRange = max(1, ceil(bricks * 0.92).toInt())
+                val maxRange = ceil(bricks * 1.08).toInt()
                 val cementBags = ceil((bricks / 1000.0) * 3.0).toInt()
-                val sandCubic = String.format(Locale.US, "%.1f", (bricks / 1000.0) * 0.5)
+                val sandCubic = String.format(Locale.US, "%.2f", (bricks / 1000.0) * 0.5)
                 MaterialEstimate(
                     categoryKey = MaterialCategory.BRICK.key,
-                    title = "طابوق (${st.brickWallThicknessCm} سم)",
-                    summary = "$bricks طابوقة | أسمنت: $cementBags كيس | رمل: $sandCubic m³",
-                    primaryLabel = "عدد الطابوق (+تلف $wastePercent%)",
+                    title = "طابوق (${st.brickWallThicknessCm} سم — تقديري)",
+                    summary = "~$bricks طابوقة | أسمنت: ~$cementBags كيس | رمل: ~$sandCubic m³",
+                    primaryLabel = "العدد المقترح (+تلف $wastePercent%)",
                     primaryValue = "$bricks طابوقة",
+                    estimatedRange = "$minRange – $maxRange طابوقة",
+                    assumptionNote = "الافتراض: ${perSqm.toInt()} طابوقة/م² (طابوق قياسي مع مونة 1.5 سم)، 3 كيس أسمنت و0.5 م³ رمل لكل 1000 طابوقة.",
                     extraLines = listOf(
-                        "أسمنت مطلوب" to "$cementBags كيس",
-                        "رمل مطلوب" to "$sandCubic m³"
+                        "المساحة الصافية" to "$areaStr m²",
+                        "العدد الصافي (بدون تلف)" to "$netBricks طابوقة",
+                        "أسمنت تقديري (50 كغم)" to "$cementBags كيس",
+                        "رمل بناء تقديري" to "$sandCubic m³"
                     )
                 )
             }
             MaterialCategory.BLOCK -> {
+                val netBlocks = ceil(area * 12.5).toInt()
                 val blocks = ceil(area * 12.5 * wm).toInt()
-                val cementBags = ceil(area * 0.25).toInt()
+                val minRange = max(1, ceil(blocks * 0.92).toInt())
+                val maxRange = ceil(blocks * 1.08).toInt()
+                val cementBags = ceil(area * 0.25 * wm).toInt()
+                val sandCubic = String.format(Locale.US, "%.2f", area * 0.045 * wm)
                 MaterialEstimate(
                     categoryKey = MaterialCategory.BLOCK.key,
-                    title = "بلوك بناء",
-                    summary = "$blocks بلوكة | أسمنت: $cementBags كيس",
-                    primaryLabel = "العدد التقريبي (+تلف $wastePercent%)",
+                    title = "بلوك بناء (تقديري)",
+                    summary = "~$blocks بلوكة | أسمنت: ~$cementBags كيس | رمل: ~$sandCubic m³",
+                    primaryLabel = "العدد المقترح (+تلف $wastePercent%)",
                     primaryValue = "$blocks بلوكة",
-                    extraLines = listOf("أسمنت مقترح" to "$cementBags كيس")
+                    estimatedRange = "$minRange – $maxRange بلوكة",
+                    assumptionNote = "الافتراض: بلوك قياسي 40×20 سم بمعدل 12.5 بلوكة/م² مع مونة 1.5 سم.",
+                    extraLines = listOf(
+                        "المساحة الصافية" to "$areaStr m²",
+                        "العدد الصافي (بدون تلف)" to "$netBlocks بلوكة",
+                        "أسمنت تقديري (50 كغم)" to "$cementBags كيس",
+                        "رمل مونة تقديري" to "$sandCubic m³"
+                    )
                 )
             }
             MaterialCategory.TILE -> {
+                val netPcs = ceil(area / st.tileAreaSqm).toInt()
                 val pcs = ceil((area / st.tileAreaSqm) * wm).toInt()
+                val minRange = max(1, ceil(pcs * 0.93).toInt())
+                val maxRange = ceil(pcs * 1.07).toInt()
+                val adhesiveBags = ceil((area / 4.5) * wm).toInt()
                 MaterialEstimate(
                     categoryKey = MaterialCategory.TILE.key,
-                    title = "كاشي / سيراميك",
-                    summary = "$pcs قطعة (مساحة ${String.format(Locale.US, "%.2f", area)} m²)",
+                    title = "كاشي / سيراميك (تقديري)",
+                    summary = "~$pcs قطعة | مساحة $areaStr m² | لاصق: ~$adhesiveBags كيس",
                     primaryLabel = "عدد القطع (+تلف $wastePercent%)",
                     primaryValue = "$pcs قطعة",
-                    extraLines = listOf("المساحة الصافية" to "${String.format(Locale.US, "%.2f", area)} m²")
+                    estimatedRange = "$minRange – $maxRange قطعة",
+                    assumptionNote = "الافتراض: بدون حساب قصّات الزوايا غير المنتظمة؛ لاصق بمعدل 4.5 م² لكل كيس 20 كغم (يختلف حسب استواء الأرضية).",
+                    extraLines = listOf(
+                        "المساحة الصافية" to "$areaStr m²",
+                        "القطع الصافية (بدون تلف)" to "$netPcs قطعة",
+                        "لاصق سيراميك تقديري (20 كغم)" to "$adhesiveBags كيس"
+                    )
                 )
             }
             MaterialCategory.PAINT -> {
+                val liters = ceil(((area * st.paintLayers) / 7.0) * wm).toInt()
                 val gallons = ceil(((area * st.paintLayers) / 35.0) * wm).toInt()
+                val minGal = max(1, gallons - 1)
+                val maxGal = gallons + 1
                 MaterialEstimate(
                     categoryKey = MaterialCategory.PAINT.key,
-                    title = "صبغ (${st.paintLayers} أوجه)",
-                    summary = "$gallons غالون (5 لتر)",
+                    title = "صبغ (${st.paintLayers} أوجه — تقديري)",
+                    summary = "~$gallons غالون (5 لتر) | ~$liters لتر (${st.paintLayers} أوجه)",
                     primaryLabel = "عدد الغالونات (+تلف $wastePercent%)",
                     primaryValue = "$gallons غالون",
-                    extraLines = listOf("المساحة المغطاة" to "${String.format(Locale.US, "%.2f", area)} m²")
+                    estimatedRange = "$minGal – $maxGal غالون (5 لتر)",
+                    assumptionNote = "الافتراض: تغطية ~35 م² لكل غالون 5 لتر للوجه الواحد (تختلف بقوة حسب نوع الصبغ، خشونة السطح، والبرايمر).",
+                    extraLines = listOf(
+                        "المساحة الصافية" to "$areaStr m²",
+                        "المساحة الإجمالية (${st.paintLayers} أوجه)" to "${String.format(Locale.US, "%.2f", area * st.paintLayers)} m²",
+                        "الكمية التقديرية باللتر" to "$liters لتر"
+                    )
                 )
             }
             MaterialCategory.CONCRETE -> {
-                val th = (st.concreteThicknessMeters.toDoubleOrNull() ?: 0.1).coerceAtLeast(0.01)
-                val vol = area * th * wm
+                val th = (parseDecimal(st.concreteThicknessMeters) ?: 0.1).coerceAtLeast(0.01)
+                val mix = st.concreteMixRatio
+                val netVol = area * th
+                val vol = netVol * wm
                 val volStr = String.format(Locale.US, "%.2f", vol)
-                val cement = ceil(vol * 7.0).toInt()
-                val sand = String.format(Locale.US, "%.2f", vol * 0.45)
-                val gravel = String.format(Locale.US, "%.2f", vol * 0.90)
+                val minVol = String.format(Locale.US, "%.2f", vol * 0.95)
+                val maxVol = String.format(Locale.US, "%.2f", vol * 1.08)
+                val cement = ceil(vol * mix.cementBagsPerM3).toInt()
+                val sand = String.format(Locale.US, "%.2f", vol * mix.sandM3PerM3)
+                val gravel = String.format(Locale.US, "%.2f", vol * mix.gravelM3PerM3)
                 MaterialEstimate(
                     categoryKey = MaterialCategory.CONCRETE.key,
-                    title = "خرسانة صب",
-                    summary = "$volStr m³ | أسمنت: $cement كيس | رمل: $sand m³ | حصى: $gravel m³",
+                    title = "خرسانة صب (${mix.code} — تقديري)",
+                    summary = "~$volStr m³ | أسمنت: ~$cement كيس | رمل: ~$sand m³ | حصى: ~$gravel m³",
                     primaryLabel = "حجم الصب (+تلف $wastePercent%)",
                     primaryValue = "$volStr m³",
+                    estimatedRange = "$minVol – $maxVol m³",
+                    assumptionNote = "الافتراض: خلط ${mix.label} (${mix.cementBagsPerM3} كيس أسمنت/م³). للخرسانة الإنشائية يُرجى اعتماد تصميم الخلطة المخبري.",
                     extraLines = listOf(
-                        "أسمنت" to "$cement كيس",
-                        "رمل" to "$sand m³",
-                        "حصى" to "$gravel m³"
+                        "الحجم الصافي (بدون تلف)" to "${String.format(Locale.US, "%.2f", netVol)} m³",
+                        "أسمنت تقديري (50 كغم)" to "$cement كيس",
+                        "رمل مغسول تقديري" to "$sand m³",
+                        "حصى (جلمود) تقديري" to "$gravel m³"
                     )
                 )
             }
             MaterialCategory.GYPSUM -> {
+                val netTiles = ceil(area / 0.36).toInt()
                 val tiles = ceil((area / 0.36) * wm).toInt()
+                val minTiles = max(1, ceil(tiles * 0.93).toInt())
+                val maxTiles = ceil(tiles * 1.08).toInt()
                 val mainT = ceil((ceil(h / 1.2) * l) / 3.6).toInt()
                 val cross120 = ceil(area / 0.72).toInt()
                 val cross60 = ceil(area / 0.36).toInt()
                 val angle = ceil(((l + h) * 2.0) / 3.0).toInt()
                 MaterialEstimate(
                     categoryKey = MaterialCategory.GYPSUM.key,
-                    title = "سقوف ثانوية (60×60)",
-                    summary = "$tiles بلاطة | Main T: $mainT | Cross120: $cross120 | زاوية: $angle",
+                    title = "سقوف ثانوية 60×60 (تقديري)",
+                    summary = "~$tiles بلاطة | Main T: ~$mainT | Cross120: ~$cross120 | زاوية: ~$angle",
                     primaryLabel = "البلاطات (+تلف $wastePercent%)",
                     primaryValue = "$tiles بلاطة",
+                    estimatedRange = "$minTiles – $maxTiles بلاطة",
+                    assumptionNote = "الافتراض: شبكة قياسية 60×60 سم لغرفة منتظمة الشكل؛ تختلف قطع الجسور والزوايا حسب تقسيمات السقف والإنارة.",
                     extraLines = listOf(
+                        "المساحة الصافية" to "$areaStr m²",
+                        "البلاطات الصافية (بدون تلف)" to "$netTiles بلاطة",
                         "Main T (3.6m)" to "$mainT قطعة",
                         "Cross T (1.2m)" to "$cross120 قطعة",
                         "Cross T (0.6m)" to "$cross60 قطعة",
@@ -339,7 +419,7 @@ class ToolsViewModel : ViewModel() {
                 )
             }
         }
-        _materials.update { it.copy(lastResult = estimate) }
+        _materials.update { it.copy(lastResult = estimate, disclaimerAccepted = false) }
         return null
     }
 

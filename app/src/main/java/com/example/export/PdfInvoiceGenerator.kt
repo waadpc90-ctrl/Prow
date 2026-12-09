@@ -64,10 +64,11 @@ object PdfInvoiceGenerator {
                 appendLine()
             }
             if (materials.isNotEmpty()) {
-                appendLine("🧱 المواد المقدرة:")
+                appendLine("🧱 المواد المقدرة (تقريبية):")
                 materials.values.forEach { m ->
                     appendLine("🔸 ${m.title}: ${m.summary}")
                 }
+                appendLine("⚠️ ملاحظة هندسية: كميات المواد تخمينية تقريبية وقد تختلف عن الواقع الميداني؛ يُنصح بالمراجعة قبل الشراء.")
                 appendLine()
             }
             val textNotes = notes.filter { it.type == "text" && it.content.isNotBlank() }
@@ -308,7 +309,7 @@ object PdfInvoiceGenerator {
         if (materials.isNotEmpty()) {
             ensureSpace(45f)
             canvas.drawRect(leftX, y - 16f, rightX, y + 10f, headerBg)
-            canvas.drawText("المواد والتجهيزات المقدرة", rightX - 8f, y + 2f, bodyBoldRight)
+            canvas.drawText("المواد والتجهيزات المقدرة (تقريبية)", rightX - 8f, y + 2f, bodyBoldRight)
             y += 26f
 
             materials.values.forEach { m ->
@@ -316,6 +317,20 @@ object PdfInvoiceGenerator {
                 canvas.drawText("${m.title}: ${m.summary}", rightX - 6f, y, bodyRight)
                 y += 22f
             }
+
+            ensureSpace(34f)
+            canvas.drawRect(leftX, y - 14f, rightX, y + 12f, Paint().apply { color = Color.parseColor("#FFFBEB") })
+            val warnPaint = Paint(bodyRight).apply {
+                color = Color.parseColor("#92400E")
+                textSize = 10.5f
+            }
+            canvas.drawText(
+                "تنبيه: كميات المواد تخمينية تقريبية وقد تختلف في الموقع؛ يُنصح بالمراجعة الميدانية قبل الشراء.",
+                rightX - 6f,
+                y + 2f,
+                warnPaint
+            )
+            y += 24f
         }
 
         finishCurrentPageFooter()

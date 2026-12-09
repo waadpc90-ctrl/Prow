@@ -94,6 +94,8 @@
     padding: 0;
     font-family: 'Tajawal', system-ui, -apple-system, sans-serif;
     background-color: var(--dark-bg);
+    background-image: radial-gradient(rgba(148, 163, 184, 0.085) 1px, transparent 1px);
+    background-size: 22px 22px;
     color: #e1e2ec;
     overflow: hidden;
     transition: background-color 0.25s, color 0.25s;
@@ -105,6 +107,7 @@
     --dark-bg: #f1f5f9;
     --glass-bg: rgba(255, 255, 255, 0.96);
     --glass-border: rgba(15, 23, 42, 0.12);
+    background-image: none;
     color: #0f172a;
   }
   body.sun-mode .text-on-surface { color: #0f172a !important; }
@@ -120,7 +123,14 @@
   body.sun-mode .seg-control { background: #e2e8f0 !important; }
   body.sun-mode .seg-btn { color: #475569; }
   body.sun-mode .seg-btn.active { color: #ffffff; background: var(--primary); }
-  body.sun-mode .tool-list-item { background: #ffffff; border-color: #e2e8f0; }
+  body.sun-mode .tool-list-item,
+  body.sun-mode .tool-grid-card,
+  body.sun-mode .kpi-tile { background: #ffffff; border-color: #cbd5e1; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05); }
+  body.sun-mode .disclaimer-banner { background: #fffbeb; border-color: #f59e0b; color: #78350f; }
+  body.sun-mode .disclaimer-banner .disclaimer-sub { color: #92400e; }
+  body.sun-mode .confirm-box { background: #fffbeb; border-color: #f59e0b; color: #0f172a; }
+  body.sun-mode .waste-chip { background: #e2e8f0; color: #334155; border-color: #cbd5e1; }
+  body.sun-mode .waste-chip.active { background: #d97706; color: #ffffff; border-color: #d97706; }
 
   .app-header {
     padding-top: calc(12px + var(--safe-top));
@@ -323,8 +333,83 @@
   }
   .chat-photo img { width: 100%; max-height: 260px; object-fit: cover; display: block; }
 
+  .tool-grid-card {
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 122px;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .tool-grid-card:active { transform: scale(0.97); }
+
+  .kpi-tile {
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .disclaimer-banner {
+    background: linear-gradient(135deg, rgba(234, 179, 8, 0.14), rgba(245, 158, 11, 0.06));
+    border: 1px solid rgba(234, 179, 8, 0.42);
+    border-radius: 16px;
+    padding: 12px 14px;
+    color: #fef08a;
+  }
+  .disclaimer-banner .disclaimer-sub { color: #fde68a; }
+
+  .confirm-box {
+    background: rgba(234, 179, 8, 0.08);
+    border: 1.5px solid rgba(234, 179, 8, 0.45);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+  }
+  .confirm-box.checked {
+    background: rgba(34, 197, 94, 0.1);
+    border-color: rgba(34, 197, 94, 0.55);
+  }
+  .confirm-box.pulse-warn {
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.45);
+    border-color: #ef4444;
+  }
+
+  .waste-chip {
+    flex: 1;
+    padding: 8px 6px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--glass-border);
+    color: #94a3b8;
+    cursor: pointer;
+    transition: 0.18s;
+  }
+  .waste-chip.active {
+    background: #eab308;
+    color: #10131a;
+    border-color: #eab308;
+    box-shadow: 0 3px 12px rgba(234, 179, 8, 0.28);
+  }
+
   .custom-scroll::-webkit-scrollbar { width: 0px; height: 0px; }
-  .digital { font-family: 'Orbitron', monospace; }
+  .digital { font-family: 'Orbitron', monospace; font-variant-numeric: tabular-nums; }
   .modal-overlay {
     position: fixed;
     inset: 0;
@@ -381,62 +466,119 @@
   </div>
 
   <!-- HOME TAB -->
-  <section id="tab_home" class="page-section space-y-5">
+  <section id="tab_home" class="page-section space-y-4">
+    <!-- ENGINEERING KPI STRIP -->
+    <div class="grid grid-cols-3 gap-2.5">
+      <div class="kpi-tile">
+        <span class="text-[11px] text-outline flex items-center gap-1"><i class="fas fa-folder text-cyber-blue text-[10px]"></i> المشاريع</span>
+        <span id="kpiProjects" class="digital text-lg font-bold text-on-surface">0</span>
+      </div>
+      <div class="kpi-tile">
+        <span class="text-[11px] text-outline flex items-center gap-1"><i class="fas fa-ruler-combined text-neon-cyan text-[10px]"></i> إجمالي الذرعة</span>
+        <span id="kpiArea" class="digital text-lg font-bold text-neon-cyan">0.0 m²</span>
+      </div>
+      <div class="kpi-tile">
+        <span class="text-[11px] text-outline flex items-center gap-1"><i class="fas fa-percent text-data-yellow text-[10px]"></i> هامش التلف</span>
+        <span id="kpiWaste" class="digital text-lg font-bold text-data-yellow">5%</span>
+      </div>
+    </div>
+
+    <!-- PROJECTS CARD -->
     <div class="glass p-4 relative overflow-hidden rounded-3xl">
       <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-cyber-blue via-neon-cyan to-cyber-blue"></div>
       <div class="flex justify-between items-center mb-3">
         <div>
-          <h2 class="font-extrabold text-lg text-on-surface">المشاريع</h2>
-          <p class="text-xs text-outline">إدارة الملفات والكشوفات (حفظ محلي فوري)</p>
+          <h2 class="font-extrabold text-lg text-on-surface">المشاريع والكشوفات</h2>
+          <p class="text-xs text-outline">حفظ محلي فوري مع تصدير فواتير وتقارير</p>
         </div>
-        <button aria-label="مشروع جديد" class="w-11 h-11 rounded-xl bg-cyber-blue text-white flex items-center justify-center shadow-lg active:scale-90 transition" onclick="openProjectModal()">
-          <i class="fas fa-plus"></i>
+        <button aria-label="مشروع جديد" class="h-11 px-3.5 rounded-xl bg-cyber-blue text-white flex items-center gap-1.5 font-bold text-xs shadow-lg active:scale-95 transition" onclick="openProjectModal()">
+          <i class="fas fa-plus"></i><span>مشروع</span>
         </button>
       </div>
       <input id="projSearch" oninput="renderProjects()" placeholder="بحث عن مشروع..." class="hidden w-full mb-2.5 px-3 py-2 text-sm rounded-xl bg-surface-container-low border border-glass-border text-on-surface outline-none focus:border-cyber-blue"/>
       <div id="projectsList" class="space-y-2 max-h-56 overflow-y-auto custom-scroll"></div>
     </div>
 
-    <div class="flex items-center gap-2 px-1">
-      <i class="fas fa-tools text-cyber-blue text-xs"></i>
-      <span class="text-xs font-bold text-outline">الأدوات الهندسية</span>
+    <div class="flex items-center justify-between px-1">
+      <div class="flex items-center gap-2">
+        <i class="fas fa-compass-drafting text-cyber-blue text-xs"></i>
+        <span class="text-xs font-bold text-outline">الأدوات الهندسية الاحترافية</span>
+      </div>
+      <span class="text-[10px] text-outline bg-surface-container-high px-2 py-0.5 rounded-full border border-glass-border">6 أدوات ميدانية</span>
     </div>
 
-    <div class="flex flex-col gap-2.5">
-      <div class="tool-list-item" onclick="openTool('full_house')">
-        <div class="absolute right-0 top-0 bottom-0 w-1 bg-neon-cyan"></div>
-        <div class="tool-icon bg-neon-cyan/15 text-neon-cyan"><i class="fas fa-ruler-combined"></i></div>
-        <div><p class="font-bold text-sm text-on-surface">الذرعة الشاملة</p><p class="text-xs text-outline">غرف (بسقف أو بدون) / قواطع / خصومات / تسعير</p></div>
+    <!-- 2-COLUMN PRECISION ENGINEERING TOOL GRID -->
+    <div class="grid grid-cols-2 gap-3">
+      <div class="tool-grid-card" onclick="openTool('full_house')">
+        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-neon-cyan to-cyber-blue"></div>
+        <div class="flex items-center justify-between">
+          <div class="tool-icon bg-neon-cyan/15 text-neon-cyan"><i class="fas fa-ruler-combined"></i></div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-neon-cyan/15 text-neon-cyan">ذرعة</span>
+        </div>
+        <div>
+          <p class="font-bold text-sm text-on-surface">الذرعة الشاملة</p>
+          <p class="text-[11px] text-outline leading-snug mt-0.5">غرف وقواطع وخصومات وتسعير</p>
+        </div>
       </div>
 
-      <div class="tool-list-item" onclick="openTool('materials')">
-        <div class="absolute right-0 top-0 bottom-0 w-1 bg-data-yellow"></div>
-        <div class="tool-icon bg-data-yellow/15 text-data-yellow"><i class="fas fa-cubes-stacked"></i></div>
-        <div><p class="font-bold text-sm text-on-surface">مخمن المواد</p><p class="text-xs text-outline">طابوق / بلوك / كاشي / صبغ / خرسانة / سقوف</p></div>
+      <div class="tool-grid-card" onclick="openTool('materials')">
+        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-data-yellow to-amber-500"></div>
+        <div class="flex items-center justify-between">
+          <div class="tool-icon bg-data-yellow/15 text-data-yellow"><i class="fas fa-cubes-stacked"></i></div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-data-yellow/15 text-data-yellow">تخميني ±</span>
+        </div>
+        <div>
+          <p class="font-bold text-sm text-on-surface">مخمن المواد</p>
+          <p class="text-[11px] text-outline leading-snug mt-0.5">طابوق، بلوك، كاشي، صبغ، خرسانة</p>
+        </div>
       </div>
 
-      <div class="tool-list-item" onclick="openTool('stake_out')">
-        <div class="absolute right-0 top-0 bottom-0 w-1 bg-success-green"></div>
-        <div class="tool-icon bg-success-green/15 text-success-green"><i class="fas fa-map-marker-alt"></i></div>
-        <div><p class="font-bold text-sm text-on-surface">تخطيط صوتي</p><p class="text-xs text-outline">تحديد مسافات دقيقة مع تنبيه صوتي</p></div>
+      <div class="tool-grid-card" onclick="openTool('stake_out')">
+        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-success-green to-emerald-400"></div>
+        <div class="flex items-center justify-between">
+          <div class="tool-icon bg-success-green/15 text-success-green"><i class="fas fa-map-marker-alt"></i></div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-success-green/15 text-success-green">ليزر</span>
+        </div>
+        <div>
+          <p class="font-bold text-sm text-on-surface">التسقيط الصوتي</p>
+          <p class="text-[11px] text-outline leading-snug mt-0.5">تحديد المسافات مع تنبيه صوتي</p>
+        </div>
       </div>
 
-      <div class="tool-list-item" onclick="openTool('level')">
-        <div class="absolute right-0 top-0 bottom-0 w-1 bg-data-yellow"></div>
-        <div class="tool-icon bg-data-yellow/15 text-data-yellow"><i class="fas fa-balance-scale"></i></div>
-        <div><p class="font-bold text-sm text-on-surface">قبان رقمي</p><p class="text-xs text-outline">أفقي وعمودي (جدران) مع تصفير للمعايرة</p></div>
+      <div class="tool-grid-card" onclick="openTool('level')">
+        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 to-orange-500"></div>
+        <div class="flex items-center justify-between">
+          <div class="tool-icon bg-data-yellow/15 text-data-yellow"><i class="fas fa-balance-scale"></i></div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-data-yellow/15 text-data-yellow">0° / 90°</span>
+        </div>
+        <div>
+          <p class="font-bold text-sm text-on-surface">القبان الرقمي</p>
+          <p class="text-[11px] text-outline leading-snug mt-0.5">أفقي وعمودي مع تصفير معايرة</p>
+        </div>
       </div>
 
-      <div class="tool-list-item" onclick="openTool('pyth')">
-        <div class="absolute right-0 top-0 bottom-0 w-1 bg-purple-500"></div>
-        <div class="tool-icon bg-purple-500/15 text-purple-400"><i class="fas fa-triangle-exclamation"></i></div>
-        <div><p class="font-bold text-sm text-on-surface">فيثاغورس</p><p class="text-xs text-outline">حساب الارتفاع غير المباشر بالليزر</p></div>
+      <div class="tool-grid-card" onclick="openTool('pyth')">
+        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-purple-500 to-fuchsia-500"></div>
+        <div class="flex items-center justify-between">
+          <div class="tool-icon bg-purple-500/15 text-purple-400"><i class="fas fa-draw-polygon"></i></div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-400">ارتفاع</span>
+        </div>
+        <div>
+          <p class="font-bold text-sm text-on-surface">فيثاغورس</p>
+          <p class="text-[11px] text-outline leading-snug mt-0.5">حساب الارتفاع غير المباشر</p>
+        </div>
       </div>
 
-      <div class="tool-list-item" onclick="openTool('wall_area')">
-        <div class="absolute right-0 top-0 bottom-0 w-1 bg-pink-500"></div>
-        <div class="tool-icon bg-pink-500/15 text-pink-400"><i class="fas fa-vector-square"></i></div>
-        <div><p class="font-bold text-sm text-on-surface">جدار سريع</p><p class="text-xs text-outline">تراكم أطوال الجدران والترحيل للذرعة الشاملة</p></div>
+      <div class="tool-grid-card" onclick="openTool('wall_area')">
+        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-pink-500 to-rose-500"></div>
+        <div class="flex items-center justify-between">
+          <div class="tool-icon bg-pink-500/15 text-pink-400"><i class="fas fa-vector-square"></i></div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-500/15 text-pink-400">سريع</span>
+        </div>
+        <div>
+          <p class="font-bold text-sm text-on-surface">جدار سريع</p>
+          <p class="text-[11px] text-outline leading-snug mt-0.5">تراكم الأطوال وترحيل للذرعة</p>
+        </div>
       </div>
     </div>
   </section>
@@ -597,12 +739,25 @@
   <div class="app-header px-4 flex justify-between items-center glass rounded-b-3xl border-t-0 border-x-0 shrink-0">
     <h2 class="font-extrabold text-lg text-data-yellow flex items-center gap-2"><i class="fas fa-cubes-stacked"></i> مخمن المواد</h2>
     <div class="flex items-center gap-2">
-      <span id="matWasteBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-data-yellow/15 text-data-yellow">تلف 5%</span>
+      <span id="matWasteBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-data-yellow/15 text-data-yellow border border-data-yellow/30">تلف 5%</span>
       <button class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center text-outline border border-glass-border" onclick="closeTools()"><i class="fas fa-times"></i></button>
     </div>
   </div>
 
-  <div class="flex-1 overflow-y-auto p-4 space-y-4 custom-scroll" style="padding-bottom: calc(40px + var(--safe-bottom));">
+  <div class="flex-1 overflow-y-auto p-4 space-y-4 custom-scroll" style="padding-bottom: calc(44px + var(--safe-bottom));">
+    <!-- PROMINENT ENGINEERING ACCURACY DISCLAIMER -->
+    <div class="disclaimer-banner flex items-start gap-3">
+      <div class="w-9 h-9 rounded-xl bg-data-yellow/20 text-data-yellow flex items-center justify-center shrink-0 mt-0.5">
+        <i class="fas fa-triangle-exclamation"></i>
+      </div>
+      <div class="space-y-1">
+        <p class="font-extrabold text-xs">تنبيه هندسي: الحساب تخميني تقريبي وقد لا يكون دقيقاً 100%</p>
+        <p class="disclaimer-sub text-[11px] leading-relaxed">
+          الكميات المحسوبة استرشادية فقط وتختلف فعلياً في الموقع حسب مقاسات المواد، سماكة المونة، امتصاص السطح، نسبة القصّات والهدر. يُرجى المراجعة الميدانية مع المهندس أو المقاول قبل الشراء.
+        </p>
+      </div>
+    </div>
+
     <div class="seg-control">
       <button id="btn_brick" class="seg-btn active" onclick="switchMatTab('brick')">طابوق</button>
       <button id="btn_block" class="seg-btn" onclick="switchMatTab('block')">بلوك</button>
@@ -620,13 +775,19 @@
 
       <div class="grid grid-cols-2 gap-2.5">
         <div class="input-wrapper"><div class="snipe-btn" onclick="fillLaserVal('matL')"><i class="fas fa-crosshairs"></i></div><input id="matL" inputmode="decimal" class="wade-input text-on-surface" placeholder="الطول (m)"/></div>
-        <div class="input-wrapper"><div class="snipe-btn" onclick="fillLaserVal('matH')"><i class="fas fa-crosshairs"></i></div><input id="matH" inputmode="decimal" class="wade-input text-on-surface" placeholder="الارتفاع/العرض"/></div>
+        <div class="input-wrapper"><div class="snipe-btn" onclick="fillLaserVal('matH')"><i class="fas fa-crosshairs"></i></div><input id="matH" inputmode="decimal" class="wade-input text-on-surface" placeholder="الارتفاع / العرض (m)"/></div>
+      </div>
+
+      <!-- OPTIONAL OPENINGS DEDUCTION -->
+      <div class="input-wrapper !h-11">
+        <span class="text-[11px] font-bold text-outline px-3 border-l border-glass-border whitespace-nowrap">خصم فتحات (m²)</span>
+        <input id="matDeduct" inputmode="decimal" class="wade-input text-error-red !text-sm" placeholder="0.00 (أبواب / شبابيك — اختياري)"/>
       </div>
 
       <div id="paint_extra" class="hidden">
         <select id="paintLayers" class="w-full bg-surface-container-high p-3 rounded-xl text-sm text-on-surface border border-glass-border outline-none">
-          <option value="2">صبغ وجهين (2)</option>
-          <option value="3">صبغ 3 أوجه (3)</option>
+          <option value="2">صبغ وجهين (2 أوجه)</option>
+          <option value="3">صبغ 3 أوجه</option>
         </select>
       </div>
 
@@ -642,15 +803,44 @@
         </select>
       </div>
 
-      <div id="conc_extra" class="hidden">
+      <div id="conc_extra" class="hidden space-y-2.5">
         <div class="input-wrapper"><div class="snipe-btn" onclick="fillLaserVal('concH_mat')"><i class="fas fa-crosshairs"></i></div><input id="concH_mat" inputmode="decimal" value="0.10" class="wade-input text-on-surface" placeholder="سمك الصب (m)"/></div>
+        <select id="concMix" class="w-full bg-surface-container-high p-3 rounded-xl text-sm text-on-surface border border-glass-border outline-none">
+          <option value="1:3:6">خلطة 1:3:6 (صب نظافة — 4.5 كيس/م³)</option>
+          <option value="1:2:4" selected>خلطة 1:2:4 (صب قياسي — 6.5 كيس/م³)</option>
+          <option value="1:1.5:3">خلطة 1:1.5:3 (مسلح عالي — 8 كيس/م³)</option>
+        </select>
+      </div>
+
+      <!-- QUICK INLINE WASTE SELECTOR -->
+      <div class="space-y-1.5 pt-1">
+        <div class="flex justify-between items-center text-[11px] text-outline px-0.5">
+          <span>نسبة التلف والهدر المضافة:</span>
+          <span class="text-data-yellow font-bold">موصى بها 5% – 10%</span>
+        </div>
+        <div class="flex gap-2" id="matWasteChips">
+          <button type="button" class="waste-chip" data-w="0" onclick="setMatWaste(0)">0%</button>
+          <button type="button" class="waste-chip active" data-w="5" onclick="setMatWaste(5)">5%</button>
+          <button type="button" class="waste-chip" data-w="10" onclick="setMatWaste(10)">10%</button>
+          <button type="button" class="waste-chip" data-w="15" onclick="setMatWaste(15)">15%</button>
+        </div>
       </div>
     </div>
 
-    <button class="btn-main py-3.5" onclick="calcMaterials()"><i class="fas fa-calculator"></i> احسب الكمية</button>
-    <div id="matResults" class="hidden glass p-4 rounded-2xl border-t-4 border-cyber-blue space-y-2 text-sm"></div>
+    <button class="btn-main py-3.5" onclick="calcMaterials()"><i class="fas fa-calculator"></i> احسب الكمية التقديرية</button>
 
-    <div class="flex gap-2 pt-3 border-t border-glass-border">
+    <!-- RESULT CARD -->
+    <div id="matResults" class="hidden glass p-4 rounded-2xl border-t-4 border-data-yellow space-y-3 text-sm"></div>
+
+    <!-- EXPLICIT USER CONFIRMATION BEFORE SAVING -->
+    <label id="matConfirmBox" class="hidden confirm-box">
+      <input id="matDisclaimerCheck" type="checkbox" onchange="onMatConfirmToggle()" class="mt-0.5 w-5 h-5 rounded accent-green-500 shrink-0"/>
+      <span class="text-xs leading-relaxed text-on-surface">
+        <b>تأكيد قبل الحفظ:</b> أتفهم أن هذه الكميات <b>تخمينية تقريبية</b> وقد تختلف عن الاحتياج الفعلي في الموقع، وسأراجعها ميدانياً قبل الشراء.
+      </span>
+    </label>
+
+    <div class="flex gap-2 pt-2 border-t border-glass-border">
       <select id="mat_project_select" class="flex-1 bg-surface-container-high p-3 rounded-xl border border-glass-border text-on-surface text-sm outline-none"></select>
       <button class="btn-main !w-auto px-5" onclick="saveToProject('materials')"><i class="fas fa-save"></i> حفظ</button>
     </div>
@@ -1313,6 +1503,37 @@ function loadFHFromSelectedProject() {
 }
 
 // ==================== 2. MATERIALS ====================
+let matWasteOverride = null;
+const MAT_DISCLAIMER_SHORT = 'ملاحظة هندسية: كميات المواد تخمينية تقريبية وقد تختلف عن الكمية الفعلية في الموقع؛ يُنصح بالمراجعة الميدانية قبل الشراء.';
+
+function getActiveMatWaste() {
+  return matWasteOverride !== null ? matWasteOverride : appSettings.waste;
+}
+
+function setMatWaste(w) {
+  matWasteOverride = w;
+  syncMatWasteUI();
+  if (!document.getElementById('matResults').classList.contains('hidden')) {
+    calcMaterials();
+  }
+}
+
+function syncMatWasteUI() {
+  const w = getActiveMatWaste();
+  const badge = document.getElementById('matWasteBadge');
+  if (badge) badge.textContent = 'تلف ' + w + '%';
+  document.querySelectorAll('#matWasteChips .waste-chip').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.w) === w);
+  });
+}
+
+function onMatConfirmToggle() {
+  const chk = document.getElementById('matDisclaimerCheck');
+  const box = document.getElementById('matConfirmBox');
+  box.classList.remove('pulse-warn');
+  box.classList.toggle('checked', chk.checked);
+}
+
 function switchMatTab(t) {
   curMat = t;
   document.querySelectorAll('#tool_materials .seg-btn').forEach(b => b.classList.remove('active'));
@@ -1322,6 +1543,10 @@ function switchMatTab(t) {
   if (t === 'paint') document.getElementById('paint_extra').classList.remove('hidden');
   if (t === 'tile') document.getElementById('tile_extra').classList.remove('hidden');
   if (t === 'conc') document.getElementById('conc_extra').classList.remove('hidden');
+  document.getElementById('matResults').classList.add('hidden');
+  document.getElementById('matConfirmBox').classList.add('hidden');
+  document.getElementById('matDisclaimerCheck').checked = false;
+  document.getElementById('matConfirmBox').classList.remove('checked', 'pulse-warn');
 }
 
 function setBrickType(val) {
@@ -1330,66 +1555,195 @@ function setBrickType(val) {
   document.getElementById('btn_b24').className = val === 24 ? 'flex-1 py-2 text-xs font-bold rounded-lg bg-data-yellow text-background' : 'flex-1 py-2 text-xs font-bold rounded-lg text-data-yellow border border-data-yellow';
 }
 
+function copyMatEstimate() {
+  const raw = document.getElementById('matResults').dataset.copyText || '';
+  if (!raw) return;
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(raw).then(() => showToast('تم نسخ التقدير مع التنبيه الهندسي'));
+  } else {
+    showToast('النسخ غير مدعوم في هذا المتصفح');
+  }
+}
+
 function calcMaterials() {
   const l = parseNum(document.getElementById('matL').value);
   const h = parseNum(document.getElementById('matH').value);
   if (l <= 0 || h <= 0) return showToast('يرجى إدخال الطول والارتفاع/العرض');
-  const area = l * h;
-  const wm = 1 + (appSettings.waste / 100);
-  let html = '', data = {};
+  const grossArea = l * h;
+  const deduct = Math.max(0, parseNum(document.getElementById('matDeduct')?.value || 0));
+  if (deduct >= grossArea) return showToast('مساحة خصم الفتحات أكبر من أو تساوي المساحة الكلية');
+
+  const area = Math.max(0.01, grossArea - deduct);
+  const wastePct = getActiveMatWaste();
+  const wm = 1 + (wastePct / 100);
+  syncMatWasteUI();
+
+  let title = '', primaryLabel = '', primaryVal = '', rangeText = '', assumption = '', rows = [], data = {};
 
   if (curMat === 'brick') {
-    const bricks = Math.ceil(area * (brickType === 24 ? 110 : 55) * wm);
+    const perSqm = brickType === 24 ? 110 : 55;
+    const netCount = Math.ceil(area * perSqm);
+    const bricks = Math.ceil(area * perSqm * wm);
+    const minR = Math.max(1, Math.ceil(bricks * 0.92));
+    const maxR = Math.ceil(bricks * 1.08);
     const cem = Math.ceil((bricks / 1000) * 3);
-    const sand = ((bricks / 1000) * 0.5).toFixed(1);
-    data = { type: 'brick', brickType, count: bricks, cem, sand };
-    html = `<div class="flex justify-between"><span>طابوق (${brickType} سم + تلف ${appSettings.waste}%):</span><b class="digital text-data-yellow">${bricks}</b></div>
-            <div class="flex justify-between border-t border-glass-border pt-2"><span>أسمنت مطلوب:</span><b>${cem} كيس</b></div>
-            <div class="flex justify-between"><span>رمل مطلوب:</span><b>${sand} m³</b></div>`;
+    const sand = ((bricks / 1000) * 0.5).toFixed(2);
+    title = `طابوق (${brickType} سم)`;
+    primaryLabel = `العدد المقترح (+تلف ${wastePct}%)`;
+    primaryVal = `${bricks} طابوقة`;
+    rangeText = `${minR} – ${maxR} طابوقة`;
+    assumption = `الافتراض: ${perSqm} طابوقة/م² مع مونة 1.5 سم، 3 كيس أسمنت و0.5 م³ رمل لكل 1000 طابوقة.`;
+    rows = [
+      ['المساحة الصافية', `${area.toFixed(2)} m²`],
+      ['العدد الصافي (بدون تلف)', `${netCount} طابوقة`],
+      ['أسمنت تقديري (50 كغم)', `${cem} كيس`],
+      ['رمل بناء تقديري', `${sand} m³`]
+    ];
+    data = { type: 'brick', brickType, count: bricks, cem, sand, range: rangeText, wastePct, area: area.toFixed(2) };
   } else if (curMat === 'block') {
+    const netCount = Math.ceil(area * 12.5);
     const count = Math.ceil(area * 12.5 * wm);
-    const cem = Math.ceil(area * 0.25);
-    data = { type: 'block', count, cem };
-    html = `<div class="flex justify-between"><span>بلوك بناء (+تلف ${appSettings.waste}%):</span><b class="digital text-data-yellow">${count} بلوكة</b></div>
-            <div class="flex justify-between border-t border-glass-border pt-2"><span>أسمنت مقترح:</span><b>${cem} كيس</b></div>`;
+    const minR = Math.max(1, Math.ceil(count * 0.92));
+    const maxR = Math.ceil(count * 1.08);
+    const cem = Math.ceil(area * 0.25 * wm);
+    const sand = (area * 0.045 * wm).toFixed(2);
+    title = 'بلوك بناء';
+    primaryLabel = `العدد المقترح (+تلف ${wastePct}%)`;
+    primaryVal = `${count} بلوكة`;
+    rangeText = `${minR} – ${maxR} بلوكة`;
+    assumption = 'الافتراض: بلوك قياسي 40×20 سم بمعدل 12.5 بلوكة/م² مع مونة 1.5 سم.';
+    rows = [
+      ['المساحة الصافية', `${area.toFixed(2)} m²`],
+      ['العدد الصافي (بدون تلف)', `${netCount} بلوكة`],
+      ['أسمنت تقديري (50 كغم)', `${cem} كيس`],
+      ['رمل مونة تقديري', `${sand} m³`]
+    ];
+    data = { type: 'block', count, cem, sand, range: rangeText, wastePct, area: area.toFixed(2) };
   } else if (curMat === 'tile') {
     const size = parseNum(document.getElementById('tileSize').value) || 0.36;
+    const netPcs = Math.ceil(area / size);
     const pcs = Math.ceil((area / size) * wm);
-    data = { type: 'tile', pcs, size };
-    html = `<div class="flex justify-between"><span>عدد القطع (+تلف ${appSettings.waste}%):</span><b class="digital text-data-yellow">${pcs} قطعة</b></div>
-            <div class="flex justify-between border-t border-glass-border pt-2"><span>المساحة الصافية:</span><b>${area.toFixed(2)} m²</b></div>`;
+    const minR = Math.max(1, Math.ceil(pcs * 0.93));
+    const maxR = Math.ceil(pcs * 1.07);
+    const adhesive = Math.ceil((area / 4.5) * wm);
+    title = 'كاشي / سيراميك';
+    primaryLabel = `عدد القطع (+تلف ${wastePct}%)`;
+    primaryVal = `${pcs} قطعة`;
+    rangeText = `${minR} – ${maxR} قطعة`;
+    assumption = 'الافتراض: بدون قصّات الزوايا غير المنتظمة؛ لاصق بمعدل 4.5 م² لكل كيس 20 كغم.';
+    rows = [
+      ['المساحة الصافية', `${area.toFixed(2)} m²`],
+      ['القطع الصافية (بدون تلف)', `${netPcs} قطعة`],
+      ['لاصق سيراميك تقديري (20 كغم)', `${adhesive} كيس`]
+    ];
+    data = { type: 'tile', pcs, size, adhesive, range: rangeText, wastePct, area: area.toFixed(2) };
   } else if (curMat === 'paint') {
     const layers = parseInt(document.getElementById('paintLayers').value, 10) || 2;
+    const liters = Math.ceil(((area * layers) / 7) * wm);
     const gal = Math.ceil(((area * layers) / 35) * wm);
-    data = { type: 'paint', gal, layers };
-    html = `<div class="flex justify-between"><span>عدد الغالونات (+تلف ${appSettings.waste}%):</span><b class="digital text-data-yellow">${gal} غالون</b></div>
-            <div class="flex justify-between border-t border-glass-border pt-2"><span>المساحة (${layers} أوجه):</span><b>${area.toFixed(2)} m²</b></div>`;
+    const minR = Math.max(1, gal - 1);
+    const maxR = gal + 1;
+    title = `صبغ (${layers} أوجه)`;
+    primaryLabel = `عدد الغالونات (+تلف ${wastePct}%)`;
+    primaryVal = `${gal} غالون`;
+    rangeText = `${minR} – ${maxR} غالون (5 لتر)`;
+    assumption = 'الافتراض: تغطية ~35 م² لكل غالون 5 لتر للوجه الواحد (تختلف بقوة حسب نوع الصبغ والسطح والبرايمر).';
+    rows = [
+      ['المساحة الصافية', `${area.toFixed(2)} m²`],
+      [`المساحة المغطاة (${layers} أوجه)`, `${(area * layers).toFixed(2)} m²`],
+      ['الكمية التقديرية باللتر', `${liters} لتر`]
+    ];
+    data = { type: 'paint', gal, liters, layers, range: rangeText, wastePct, area: area.toFixed(2) };
   } else if (curMat === 'conc') {
     const th = Math.max(0.01, parseNum(document.getElementById('concH_mat').value) || 0.1);
-    const vol = (area * th * wm).toFixed(2);
-    const cem = Math.ceil(vol * 7);
-    const sand = (vol * 0.45).toFixed(2);
-    const grav = (vol * 0.90).toFixed(2);
-    data = { type: 'conc', vol, cem, sand, grav };
-    html = `<div class="flex justify-between"><span>حجم الصب (+تلف ${appSettings.waste}%):</span><b class="digital text-data-yellow">${vol} m³</b></div>
-            <div class="flex justify-between border-t border-glass-border pt-2"><span>أسمنت:</span><b>${cem} كيس</b></div>
-            <div class="flex justify-between"><span>رمل / حصى:</span><b>${sand} / ${grav} m³</b></div>`;
+    const mixCode = document.getElementById('concMix')?.value || '1:2:4';
+    const mixTable = {
+      '1:3:6': { label: '1:3:6 نظافة', cem: 4.5, sand: 0.48, grav: 0.96 },
+      '1:2:4': { label: '1:2:4 قياسي', cem: 6.5, sand: 0.45, grav: 0.90 },
+      '1:1.5:3': { label: '1:1.5:3 مسلح', cem: 8.0, sand: 0.42, grav: 0.84 }
+    };
+    const mix = mixTable[mixCode] || mixTable['1:2:4'];
+    const netVol = area * th;
+    const volNum = netVol * wm;
+    const vol = volNum.toFixed(2);
+    const cem = Math.ceil(volNum * mix.cem);
+    const sand = (volNum * mix.sand).toFixed(2);
+    const grav = (volNum * mix.grav).toFixed(2);
+    title = `خرسانة صب (${mixCode})`;
+    primaryLabel = `حجم الصب (+تلف ${wastePct}%)`;
+    primaryVal = `${vol} m³`;
+    rangeText = `${(volNum * 0.95).toFixed(2)} – ${(volNum * 1.08).toFixed(2)} m³`;
+    assumption = `الافتراض: خلط ${mix.label} (${mix.cem} كيس أسمنت/م³). للخرسانة الإنشائية يُعتمد تصميم الخلطة المخبري.`;
+    rows = [
+      ['الحجم الصافي (بدون تلف)', `${netVol.toFixed(2)} m³`],
+      ['أسمنت تقديري (50 كغم)', `${cem} كيس`],
+      ['رمل مغسول تقديري', `${sand} m³`],
+      ['حصى (جلمود) تقديري', `${grav} m³`]
+    ];
+    data = { type: 'conc', mix: mixCode, vol, cem, sand, grav, range: rangeText, wastePct, area: area.toFixed(2) };
   } else if (curMat === 'gypsum') {
+    const netTiles = Math.ceil(area / 0.36);
     const tiles = Math.ceil((area / 0.36) * wm);
+    const minR = Math.max(1, Math.ceil(tiles * 0.93));
+    const maxR = Math.ceil(tiles * 1.08);
     const mainT = Math.ceil((Math.ceil(h / 1.2) * l) / 3.6);
     const cross120 = Math.ceil(area / 0.72);
     const cross60 = Math.ceil(area / 0.36);
     const angle = Math.ceil(((l + h) * 2) / 3);
-    data = { type: 'gypsum', tiles, mainT, cross120, cross60, angle };
-    html = `<div class="flex justify-between"><span>بلاطات 60×60 (+تلف ${appSettings.waste}%):</span><b class="digital text-data-yellow">${tiles}</b></div>
-            <div class="flex justify-between border-t border-glass-border pt-2 text-xs text-outline"><span>Main T (3.6m):</span><b>${mainT}</b></div>
-            <div class="flex justify-between text-xs text-outline"><span>Cross 1.2m / 0.6m:</span><b>${cross120} / ${cross60}</b></div>
-            <div class="flex justify-between text-xs text-outline"><span>زاوية جدار (3m):</span><b>${angle}</b></div>`;
+    title = 'سقوف ثانوية (60×60)';
+    primaryLabel = `عدد البلاطات (+تلف ${wastePct}%)`;
+    primaryVal = `${tiles} بلاطة`;
+    rangeText = `${minR} – ${maxR} بلاطة`;
+    assumption = 'الافتراض: شبكة قياسية 60×60 سم لغرفة منتظمة؛ تختلف الجسور والزوايا حسب تقسيمات السقف.';
+    rows = [
+      ['المساحة الصافية', `${area.toFixed(2)} m²`],
+      ['البلاطات الصافية (بدون تلف)', `${netTiles} بلاطة`],
+      ['Main T (3.6m)', `${mainT} قطعة`],
+      ['Cross T (1.2m / 0.6m)', `${cross120} / ${cross60} قطعة`],
+      ['زاوية جدار (3m)', `${angle} قطعة`]
+    ];
+    data = { type: 'gypsum', tiles, mainT, cross120, cross60, angle, range: rangeText, wastePct, area: area.toFixed(2) };
   }
+
+  const rowsHtml = rows.map(([k, v]) =>
+    `<div class="flex justify-between items-center py-1.5 border-t border-glass-border text-xs"><span class="text-outline">${k}</span><b class="text-on-surface digital">${v}</b></div>`
+  ).join('');
+
+  const html = `
+    <div class="flex justify-between items-center gap-2">
+      <div class="flex items-center gap-2">
+        <span class="font-extrabold text-cyber-blue">${title}</span>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-data-yellow/20 text-data-yellow border border-data-yellow/35">تقدير تقريبي ±</span>
+      </div>
+      <button type="button" onclick="copyMatEstimate()" class="text-xs px-2.5 py-1 rounded-lg bg-surface-container-high text-outline border border-glass-border active:scale-95"><i class="fas fa-copy ml-1"></i>نسخ</button>
+    </div>
+    <div class="bg-surface-container-low p-3 rounded-xl border border-data-yellow/25 flex justify-between items-center">
+      <div>
+        <div class="text-xs text-outline">${primaryLabel}</div>
+        <div class="text-[11px] text-data-yellow mt-0.5">النطاق المتوقع: <span class="digital font-bold">${rangeText}</span></div>
+      </div>
+      <b class="digital text-xl text-data-yellow">${primaryVal}</b>
+    </div>
+    <div>${rowsHtml}</div>
+    <div class="text-[11px] text-outline bg-surface-container-low/70 p-2.5 rounded-xl border border-glass-border leading-relaxed">
+      <i class="fas fa-circle-info text-cyber-blue ml-1"></i>${assumption}
+    </div>
+  `;
+
+  const copyText = `🧱 تخمين مواد (تقديري) — ${title}\n${primaryLabel}: ${primaryVal}\nالنطاق المتوقع: ${rangeText}\n` +
+    rows.map(([k, v]) => `• ${k}: ${v}`).join('\n') + `\n⚠️ ${MAT_DISCLAIMER_SHORT}`;
+
   const box = document.getElementById('matResults');
   box.innerHTML = html;
   box.dataset.res = JSON.stringify(data);
+  box.dataset.copyText = copyText;
   box.classList.remove('hidden');
+
+  const confirmBox = document.getElementById('matConfirmBox');
+  const chk = document.getElementById('matDisclaimerCheck');
+  chk.checked = false;
+  confirmBox.classList.remove('hidden', 'checked', 'pulse-warn');
+  playTone(960, 0.06);
 }
 
 // ==================== 3. PYTHAGORAS ====================
@@ -1545,30 +1899,43 @@ function saveNewProject() {
   showToast('تم إنشاء المشروع');
 }
 
+function updateDashboardKpis() {
+  const projCountEl = document.getElementById('kpiProjects');
+  const areaEl = document.getElementById('kpiArea');
+  const wasteEl = document.getElementById('kpiWaste');
+  if (projCountEl) projCountEl.textContent = String(projects.length);
+  const totalNet = projects.reduce((sum, p) => sum + (Number(p.measurements?.net) || 0), 0);
+  if (areaEl) areaEl.textContent = totalNet.toFixed(1) + ' m²';
+  if (wasteEl) wasteEl.textContent = appSettings.waste + '%';
+}
+
 function renderProjects() {
   const l = document.getElementById('projectsList');
   const searchEl = document.getElementById('projSearch');
-  searchEl.classList.toggle('hidden', projects.length <= 3);
+  searchEl.classList.toggle('hidden', projects.length < 2);
   const q = (searchEl.value || '').trim().toLowerCase();
   const filtered = q ? projects.filter(p => p.name.toLowerCase().includes(q)) : projects;
 
   if (filtered.length === 0) {
-    l.innerHTML = `<div class="flex flex-col items-center justify-center py-6 text-outline border border-dashed border-glass-border rounded-2xl"><i class="fas fa-folder-open text-2xl mb-1.5"></i><span class="text-xs">لا توجد مشاريع بعد — اضغط (+) للبدء</span></div>`;
+    l.innerHTML = `<div class="flex flex-col items-center justify-center py-6 text-outline border border-dashed border-glass-border rounded-2xl"><i class="fas fa-folder-open text-2xl mb-1.5"></i><span class="text-xs">لا توجد مشاريع بعد — اضغط (+ مشروع) للبدء</span></div>`;
   } else {
     l.innerHTML = filtered.map(p => {
       const areaBadge = p.measurements?.net ? `<span class="digital text-[11px] text-success-green mr-2">${Number(p.measurements.net).toFixed(1)} m²</span>` : '';
-      return `<div class="bg-surface-container-low p-3 rounded-2xl flex justify-between items-center cursor-pointer border border-glass-border" onclick="if(!event.target.closest('button')) viewProject(${p.id})">
+      const matCount = p.materials ? Object.keys(p.materials).length : 0;
+      const matBadge = matCount > 0 ? `<span class="text-[10px] text-data-yellow mr-2">• ${matCount} مواد</span>` : '';
+      return `<div class="bg-surface-container-low p-3 rounded-2xl flex justify-between items-center cursor-pointer border border-glass-border active:scale-[0.99] transition" onclick="if(!event.target.closest('button')) viewProject(${p.id})">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 bg-gradient-to-br from-cyber-blue to-blue-700 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0">${escapeHtml(p.name.substring(0, 2))}</div>
+          <div class="w-10 h-10 bg-gradient-to-br from-cyber-blue to-blue-700 rounded-xl flex items-center justify-center font-bold text-xs text-white shrink-0">${escapeHtml(p.name.substring(0, 2))}</div>
           <div class="min-w-0">
             <div class="font-bold text-sm text-on-surface truncate">${escapeHtml(p.name)}</div>
-            <div class="text-[11px] text-outline">${escapeHtml(p.date)}${areaBadge}</div>
+            <div class="text-[11px] text-outline">${escapeHtml(p.date)}${areaBadge}${matBadge}</div>
           </div>
         </div>
         <button aria-label="حذف" onclick="deleteProj(event, ${p.id})" class="text-error-red w-10 h-10 rounded-xl flex items-center justify-center hover:bg-error-red/10 shrink-0"><i class="fas fa-trash text-sm"></i></button>
       </div>`;
     }).join('');
   }
+  updateDashboardKpis();
   populateProjectSelects();
 }
 
@@ -1613,6 +1980,13 @@ function saveToProject(tool) {
   } else {
     const raw = document.getElementById('matResults').dataset.res;
     if (!raw) return showToast('احسب الكمية أولاً');
+    const chk = document.getElementById('matDisclaimerCheck');
+    const confirmBox = document.getElementById('matConfirmBox');
+    if (chk && !chk.checked) {
+      confirmBox.classList.add('pulse-warn');
+      confirmBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return showToast('يرجى التأكيد على أن الحساب تخميني تقريبي قبل الحفظ');
+    }
     if (!p.materials) p.materials = {};
     p.materials[curMat] = JSON.parse(raw);
   }
@@ -1686,21 +2060,24 @@ function viewProject(id) {
   }
 
   if (p.materials && Object.keys(p.materials).length > 0) {
-    let mHtml = `<div class="glass p-4 rounded-2xl border border-glass-border space-y-2"><h4 class="font-bold text-data-yellow border-b border-glass-border pb-2"><i class="fas fa-cubes-stacked ml-1"></i> المواد المحسوبة</h4>`;
-    pb.innerHTML += `<tr><td colspan="3" style="background:#e2e8f0;font-weight:bold;text-align:center;">المواد والتجهيزات</td></tr>`;
-    waText += `\n🧱 *المواد المطلوبة:*\n`;
+    let mHtml = `<div class="glass p-4 rounded-2xl border border-glass-border space-y-2"><div class="flex justify-between items-center border-b border-glass-border pb-2"><h4 class="font-bold text-data-yellow"><i class="fas fa-cubes-stacked ml-1"></i> المواد المقدرة</h4><span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-data-yellow/15 text-data-yellow">تقديري ±</span></div>`;
+    pb.innerHTML += `<tr><td colspan="3" style="background:#e2e8f0;font-weight:bold;text-align:center;">المواد والتجهيزات المقدرة (تقريبية)</td></tr>`;
+    waText += `\n🧱 *المواد المقدرة (تقريبية):*\n`;
     for (const [k, v] of Object.entries(p.materials)) {
       let title = '', txt = '';
-      if (v.type === 'paint') { title = 'صبغ'; txt = `${v.gal} غالون`; }
-      else if (v.type === 'brick') { title = `طابوق (${v.brickType || 24} سم)`; txt = `${v.count} طابوقة | أسمنت: ${v.cem} كيس | رمل: ${v.sand} m³`; }
-      else if (v.type === 'conc' || k === 'concrete') { title = 'خرسانة صب'; txt = `${v.vol} m³ | أسمنت: ${v.cem} كيس`; }
-      else if (v.type === 'gypsum') { title = 'سقوف ثانوية'; txt = `${v.tiles} بلاطة | Main T: ${v.mainT}`; }
-      else if (v.type === 'block') { title = 'بلوك بناء'; txt = `${v.count} بلوكة`; }
-      else { title = 'كاشي / سيراميك'; txt = `${v.pcs || v.count} قطعة`; }
+      if (v.type === 'paint') { title = 'صبغ (تقديري)'; txt = `~${v.gal} غالون${v.liters ? ` (${v.liters} لتر)` : ''}`; }
+      else if (v.type === 'brick') { title = `طابوق ${v.brickType || 24} سم (تقديري)`; txt = `~${v.count} طابوقة | أسمنت: ~${v.cem} كيس | رمل: ~${v.sand} m³`; }
+      else if (v.type === 'conc' || k === 'concrete') { title = `خرسانة صب ${v.mix ? `(${v.mix}) ` : ''}(تقديري)`; txt = `~${v.vol} m³ | أسمنت: ~${v.cem} كيس | رمل: ~${v.sand} m³ | حصى: ~${v.grav} m³`; }
+      else if (v.type === 'gypsum') { title = 'سقوف ثانوية (تقديري)'; txt = `~${v.tiles} بلاطة | Main T: ~${v.mainT}`; }
+      else if (v.type === 'block') { title = 'بلوك بناء (تقديري)'; txt = `~${v.count} بلوكة | أسمنت: ~${v.cem} كيس${v.sand ? ` | رمل: ~${v.sand} m³` : ''}`; }
+      else { title = 'كاشي / سيراميك (تقديري)'; txt = `~${v.pcs || v.count} قطعة${v.adhesive ? ` | لاصق: ~${v.adhesive} كيس` : ''}`; }
       mHtml += `<div class="bg-surface-container-low p-2.5 rounded-lg text-xs border border-glass-border"><b class="text-data-yellow">${title}:</b> <span class="text-on-surface">${escapeHtml(txt)}</span></div>`;
       pb.innerHTML += `<tr><td>${title}</td><td colspan="2">${escapeHtml(txt)}</td></tr>`;
       waText += `🔸 ${title}: ${txt}\n`;
     }
+    mHtml += `<div class="text-[11px] text-data-yellow bg-data-yellow/10 p-2.5 rounded-xl border border-data-yellow/30 leading-relaxed"><i class="fas fa-triangle-exclamation ml-1"></i>${MAT_DISCLAIMER_SHORT}</div>`;
+    pb.innerHTML += `<tr><td colspan="3" style="background:#fffbeb;color:#92400e;font-size:10pt;">⚠️ ${MAT_DISCLAIMER_SHORT}</td></tr>`;
+    waText += `⚠️ _${MAT_DISCLAIMER_SHORT}_\n`;
     vc.innerHTML += mHtml + `</div>`;
   }
 
@@ -1816,6 +2193,7 @@ function addChatPhoto(input) {
 // ==================== SETTINGS BACKUP ====================
 function setWaste(v) {
   appSettings.waste = parseInt(v, 10) || 0;
+  matWasteOverride = null;
   localStorage.setItem('wade_settings', JSON.stringify(appSettings));
   updateSettingsUI();
 }
@@ -1827,7 +2205,8 @@ function setCurrency(c) {
 function updateSettingsUI() {
   document.getElementById('wasteVal').textContent = appSettings.waste + '%';
   document.getElementById('wasteSlider').value = appSettings.waste;
-  document.getElementById('matWasteBadge').textContent = 'تلف ' + appSettings.waste + '%';
+  syncMatWasteUI();
+  updateDashboardKpis();
   document.querySelectorAll('#settingsModal .seg-btn').forEach(b => b.classList.remove('active'));
   const curBtn = document.getElementById('cur_' + appSettings.currency);
   if (curBtn) curBtn.classList.add('active');

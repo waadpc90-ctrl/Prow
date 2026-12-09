@@ -1,8 +1,10 @@
 package com.example.ui.tools
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,9 +26,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -44,11 +50,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.ConcreteMixRatio
 import com.example.data.MaterialCategory
 import com.example.data.MaterialEstimate
 import com.example.data.ProjectDocument
@@ -72,6 +81,8 @@ private val tileSizes = listOf(
     0.72 to "120×60 سم"
 )
 
+private val wasteOptions = listOf(0, 5, 10, 15)
+
 @Composable
 fun MaterialsToolSheet(
     state: MaterialsUiState,
@@ -85,6 +96,8 @@ fun MaterialsToolSheet(
 ) {
     BackHandler(onBack = onClose)
     val wade = LocalWadeColors.current
+    val effectiveWaste = state.wasteOverridePercent ?: wastePercent
+
     var selectedProjectId by remember { mutableStateOf(projects.firstOrNull()?.id) }
     LaunchedEffect(projects) {
         if (selectedProjectId == null || projects.none { it.id == selectedProjectId }) {
@@ -114,10 +127,11 @@ fun MaterialsToolSheet(
             trailingContent = {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = wade.dataYellow.copy(alpha = 0.14f)
+                    color = wade.dataYellow.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, wade.dataYellow.copy(alpha = 0.35f))
                 ) {
                     Text(
-                        text = "تلف $wastePercent%",
+                        text = "تلف $effectiveWaste%",
                         style = MaterialTheme.typography.labelSmall,
                         color = wade.dataYellow,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -133,6 +147,52 @@ fun MaterialsToolSheet(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // Engineering Disclaimer Banner
+            item {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = wade.dataYellow.copy(alpha = 0.11f),
+                    border = BorderStroke(1.dp, wade.dataYellow.copy(alpha = 0.45f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("mat_disclaimer_banner")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(wade.dataYellow.copy(alpha = 0.2f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = wade.dataYellow,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "تنبيه هندسي: الحساب تخميني تقريبي وقد لا يكون دقيقاً 100%",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = wade.dataYellow
+                            )
+                            Text(
+                                text = "الكميات استرشادية فقط وتختلف ميدانياً حسب مقاسات المواد، سماكة المونة، امتصاص السطح، ونسبة القصّات والهدر. يُرجى المراجعة مع المهندس أو المقاول قبل الشراء.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+                            )
+                        }
+                    }
+                }
+            }
+
             // 6 Category Tabs
             item {
                 Row(
@@ -162,7 +222,7 @@ fun MaterialsToolSheet(
                 Surface(
                     shape = RoundedCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.surfaceContainer,
-                    border = BorderStroke(1.dp, wade.dataYellow.copy(alpha = 0.25f)),
+                    border = BorderStroke(1.dp, wade.dataYellow.copy(alpha = 0.28f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -196,6 +256,14 @@ fun MaterialsToolSheet(
                                 testTagPrefix = "mat_height"
                             )
                         }
+
+                        LaserInputField(
+                            value = state.deductionSqmInput,
+                            onValueChange = toolsVm::setMatDeduction,
+                            placeholder = "خصم فتحات m² (أبواب/شبابيك — اختياري)",
+                            onSnipeClick = { snipeInto(toolsVm::setMatDeduction) },
+                            testTagPrefix = "mat_deduct"
+                        )
 
                         when (state.selectedCategory) {
                             MaterialCategory.PAINT -> {
@@ -250,8 +318,63 @@ fun MaterialsToolSheet(
                                     onSnipeClick = { snipeInto(toolsVm::setConcreteThickness) },
                                     testTagPrefix = "mat_conc_thick"
                                 )
+                                SegmentedToggleRow(
+                                    options = ConcreteMixRatio.entries.map { it.label },
+                                    selectedIndex = ConcreteMixRatio.entries.indexOf(state.concreteMixRatio),
+                                    onSelect = { toolsVm.setConcreteMixRatio(ConcreteMixRatio.entries[it]) },
+                                    activeColor = wade.dataYellow
+                                )
                             }
                             else -> Unit
+                        }
+
+                        // Quick inline waste selector
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = "نسبة التلف والهدر:",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.outline
+                                )
+                                Text(
+                                    text = "موصى بها 5% – 10%",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = wade.dataYellow
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                wasteOptions.forEach { pct ->
+                                    val active = effectiveWaste == pct
+                                    Surface(
+                                        onClick = { toolsVm.setMatWasteOverride(pct) },
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (active) wade.dataYellow else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (active) wade.dataYellow else wade.glassBorder
+                                        ),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(40.dp)
+                                            .testTag("mat_waste_$pct")
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Text(
+                                                text = "$pct%",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (active) Color(0xFF10131A) else MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -273,17 +396,17 @@ fun MaterialsToolSheet(
                 ) {
                     Icon(Icons.Default.Calculate, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("احسب الكمية", style = MaterialTheme.typography.titleMedium)
+                    Text("احسب الكمية التقديرية", style = MaterialTheme.typography.titleMedium)
                 }
             }
 
-            // Result Card
+            // Result Card + Explicit Confirmation Gate
             state.lastResult?.let { result ->
                 item {
                     Surface(
                         shape = RoundedCornerShape(20.dp),
                         color = MaterialTheme.colorScheme.surfaceContainer,
-                        border = BorderStroke(1.5.dp, wade.cyberBlue.copy(alpha = 0.45f)),
+                        border = BorderStroke(1.5.dp, wade.dataYellow.copy(alpha = 0.55f)),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("mat_result_card")
@@ -292,23 +415,62 @@ fun MaterialsToolSheet(
                             modifier = Modifier.padding(18.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text(
-                                text = result.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = wade.cyberBlue
-                            )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(result.primaryLabel, style = MaterialTheme.typography.bodyMedium)
                                 Text(
-                                    text = result.primaryValue,
-                                    style = DigitalDisplayStyle,
-                                    color = wade.dataYellow
+                                    text = result.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = wade.cyberBlue,
+                                    modifier = Modifier.weight(1f)
                                 )
+                                Surface(
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = wade.dataYellow.copy(alpha = 0.18f),
+                                    border = BorderStroke(1.dp, wade.dataYellow.copy(alpha = 0.4f))
+                                ) {
+                                    Text(
+                                        text = "تقدير تقريبي ±",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = wade.dataYellow,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
                             }
+
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                border = BorderStroke(1.dp, wade.dataYellow.copy(alpha = 0.25f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(14.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(result.primaryLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                                        if (result.estimatedRange.isNotBlank()) {
+                                            Text(
+                                                text = "النطاق المتوقع: ${result.estimatedRange}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = wade.dataYellow
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = result.primaryValue,
+                                        style = DigitalDisplayStyle,
+                                        color = wade.dataYellow
+                                    )
+                                }
+                            }
+
                             if (result.extraLines.isNotEmpty()) {
                                 HorizontalDivider(color = wade.glassBorder)
                                 result.extraLines.forEach { (k, v) ->
@@ -320,6 +482,74 @@ fun MaterialsToolSheet(
                                         Text(v, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                                     }
                                 }
+                            }
+
+                            if (result.assumptionNote.isNotBlank()) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                    border = BorderStroke(1.dp, wade.glassBorder),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(10.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.Top
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Info,
+                                            contentDescription = null,
+                                            tint = wade.cyberBlue,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Text(
+                                            text = result.assumptionNote,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.outline
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Mandatory Acknowledgment Confirmation before Saving
+                item {
+                    AnimatedVisibility(visible = true) {
+                        val checked = state.disclaimerAccepted
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (checked) wade.successGreen.copy(alpha = 0.1f) else wade.dataYellow.copy(alpha = 0.08f),
+                            border = BorderStroke(
+                                1.5.dp,
+                                if (checked) wade.successGreen.copy(alpha = 0.55f) else wade.dataYellow.copy(alpha = 0.5f)
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable { toolsVm.setMatDisclaimerAccepted(!checked) }
+                                .testTag("mat_confirm_disclaimer_box")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Checkbox(
+                                    checked = checked,
+                                    onCheckedChange = toolsVm::setMatDisclaimerAccepted,
+                                    colors = CheckboxDefaults.colors(
+                                        checkedColor = wade.successGreen,
+                                        uncheckedColor = wade.dataYellow
+                                    ),
+                                    modifier = Modifier.testTag("mat_confirm_checkbox")
+                                )
+                                Text(
+                                    text = "تأكيد قبل الحفظ: أتفهم أن هذه الكميات تخمينية تقريبية وقد تختلف عن الاحتياج الفعلي في الموقع، وسأراجعها ميدانياً قبل الشراء.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
                             }
                         }
                     }
@@ -346,6 +576,7 @@ fun MaterialsToolSheet(
                             val proj = projects.firstOrNull { it.id == selectedProjectId }
                             when {
                                 res == null -> onShowMessage("احسب الكمية أولاً")
+                                !state.disclaimerAccepted -> onShowMessage("يرجى التأكيد على أن الحساب تخميني تقريبي قبل الحفظ")
                                 proj == null -> onShowMessage("الرجاء اختيار مشروع للحفظ")
                                 else -> onSaveMaterialToProject(proj, res)
                             }

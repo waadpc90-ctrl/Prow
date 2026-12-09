@@ -87,6 +87,36 @@ fun HomeTabScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // ENGINEERING KPI SUMMARY STRIP
+            item {
+                val projectsList = (projectsState as? UiState.Success)?.data ?: emptyList()
+                val totalArea = projectsList.sumOf { it.netArea }
+                val totalMaterialsCount = projectsList.sumOf { it.materials.size }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    KpiMiniCard(
+                        label = "المشاريع",
+                        value = "${projectsList.size}",
+                        accent = wade.cyberBlue,
+                        modifier = Modifier.weight(1f)
+                    )
+                    KpiMiniCard(
+                        label = "إجمالي الذرعة",
+                        value = "${String.format(Locale.US, "%.1f", totalArea)} m²",
+                        accent = wade.neonCyan,
+                        modifier = Modifier.weight(1.25f)
+                    )
+                    KpiMiniCard(
+                        label = "تقديرات مواد",
+                        value = "$totalMaterialsCount",
+                        accent = wade.dataYellow,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
             // PROJECTS CARD
             item {
                 Surface(
@@ -260,57 +290,84 @@ fun HomeTabScreen(
                 }
             }
 
-            // 6 ENGINEERING TOOLS
+            // 6 ENGINEERING TOOLS (2-COLUMN PRECISION GRID)
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ToolCardItem(
-                        title = stringResource(R.string.tool_full_house),
-                        subtitle = stringResource(R.string.tool_full_house_desc),
-                        icon = Icons.Default.Straighten,
-                        accent = wade.neonCyan,
-                        testTag = "tool_full_house",
-                        onClick = { onOpenTool(EngineeringTool.FULL_HOUSE) }
-                    )
-                    ToolCardItem(
-                        title = stringResource(R.string.tool_materials),
-                        subtitle = stringResource(R.string.tool_materials_desc),
-                        icon = Icons.Default.Inventory2,
-                        accent = wade.dataYellow,
-                        testTag = "tool_materials",
-                        onClick = { onOpenTool(EngineeringTool.MATERIALS) }
-                    )
-                    ToolCardItem(
-                        title = stringResource(R.string.tool_stake_out),
-                        subtitle = stringResource(R.string.tool_stake_out_desc),
-                        icon = Icons.Default.MyLocation,
-                        accent = wade.successGreen,
-                        testTag = "tool_stake_out",
-                        onClick = { onOpenTool(EngineeringTool.STAKE_OUT) }
-                    )
-                    ToolCardItem(
-                        title = stringResource(R.string.tool_level),
-                        subtitle = stringResource(R.string.tool_level_desc),
-                        icon = Icons.Default.Balance,
-                        accent = wade.dataYellow,
-                        testTag = "tool_level",
-                        onClick = { onOpenTool(EngineeringTool.LEVEL) }
-                    )
-                    ToolCardItem(
-                        title = stringResource(R.string.tool_pyth),
-                        subtitle = stringResource(R.string.tool_pyth_desc),
-                        icon = Icons.Default.ChangeHistory,
-                        accent = wade.pythPurple,
-                        testTag = "tool_pyth",
-                        onClick = { onOpenTool(EngineeringTool.PYTHAGORAS) }
-                    )
-                    ToolCardItem(
-                        title = stringResource(R.string.tool_wall_area),
-                        subtitle = stringResource(R.string.tool_wall_area_desc),
-                        icon = Icons.Default.CropSquare,
-                        accent = wade.wallPink,
-                        testTag = "tool_wall_area",
-                        onClick = { onOpenTool(EngineeringTool.WALL_AREA) }
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        ToolGridCardItem(
+                            title = stringResource(R.string.tool_full_house),
+                            subtitle = "غرف وقواطع وتسعير",
+                            badge = "ذرعة",
+                            icon = Icons.Default.Straighten,
+                            accent = wade.neonCyan,
+                            testTag = "tool_full_house",
+                            modifier = Modifier.weight(1f),
+                            onClick = { onOpenTool(EngineeringTool.FULL_HOUSE) }
+                        )
+                        ToolGridCardItem(
+                            title = stringResource(R.string.tool_materials),
+                            subtitle = "طابوق، كاشي، خرسانة",
+                            badge = "تخميني ±",
+                            icon = Icons.Default.Inventory2,
+                            accent = wade.dataYellow,
+                            testTag = "tool_materials",
+                            modifier = Modifier.weight(1f),
+                            onClick = { onOpenTool(EngineeringTool.MATERIALS) }
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        ToolGridCardItem(
+                            title = stringResource(R.string.tool_stake_out),
+                            subtitle = "مسافات وتنبيه صوتي",
+                            badge = "ليزر",
+                            icon = Icons.Default.MyLocation,
+                            accent = wade.successGreen,
+                            testTag = "tool_stake_out",
+                            modifier = Modifier.weight(1f),
+                            onClick = { onOpenTool(EngineeringTool.STAKE_OUT) }
+                        )
+                        ToolGridCardItem(
+                            title = stringResource(R.string.tool_level),
+                            subtitle = "أفقي وعمودي ومعايرة",
+                            badge = "0° / 90°",
+                            icon = Icons.Default.Balance,
+                            accent = wade.dataYellow,
+                            testTag = "tool_level",
+                            modifier = Modifier.weight(1f),
+                            onClick = { onOpenTool(EngineeringTool.LEVEL) }
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        ToolGridCardItem(
+                            title = stringResource(R.string.tool_pyth),
+                            subtitle = "ارتفاع غير مباشر",
+                            badge = "ارتفاع",
+                            icon = Icons.Default.ChangeHistory,
+                            accent = wade.pythPurple,
+                            testTag = "tool_pyth",
+                            modifier = Modifier.weight(1f),
+                            onClick = { onOpenTool(EngineeringTool.PYTHAGORAS) }
+                        )
+                        ToolGridCardItem(
+                            title = stringResource(R.string.tool_wall_area),
+                            subtitle = "تراكم وترحيل جدران",
+                            badge = "سريع",
+                            icon = Icons.Default.CropSquare,
+                            accent = wade.wallPink,
+                            testTag = "tool_wall_area",
+                            modifier = Modifier.weight(1f),
+                            onClick = { onOpenTool(EngineeringTool.WALL_AREA) }
+                        )
+                    }
                 }
             }
         }
@@ -428,67 +485,123 @@ private fun ProjectRowCard(
 }
 
 @Composable
-private fun ToolCardItem(
+private fun KpiMiniCard(
+    label: String,
+    value: String,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    val wade = LocalWadeColors.current
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, wade.glassBorder),
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline,
+                maxLines = 1
+            )
+            Text(
+                text = value,
+                style = DigitalTechnicalStyle.copy(fontSize = MaterialTheme.typography.titleMedium.fontSize),
+                color = accent,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun ToolGridCardItem(
     title: String,
     subtitle: String,
+    badge: String,
     icon: ImageVector,
     accent: Color,
     testTag: String,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     val wade = LocalWadeColors.current
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(1.dp, wade.glassBorder),
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(74.dp)
-            .clip(RoundedCornerShape(18.dp))
+        modifier = modifier
+            .height(126.dp)
+            .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
             .testTag(testTag)
     ) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Column(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
-                    .width(5.dp)
-                    .fillMaxHeight()
+                    .fillMaxWidth()
+                    .height(3.5.dp)
                     .background(accent)
             )
-            Spacer(Modifier.width(14.dp))
-            Box(
+            Column(
                 modifier = Modifier
-                    .size(46.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(accent.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center
+                    .fillMaxSize()
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(24.dp)
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(accent.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = accent.copy(alpha = 0.14f)
+                    ) {
+                        Text(
+                            text = badge,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = accent,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Spacer(Modifier.width(12.dp))
         }
     }
 }
