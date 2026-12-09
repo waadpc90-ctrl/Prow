@@ -20,8 +20,8 @@ android {
     applicationId = "com.aistudio.wadepro.kzmrxv"
     minSdk = 24
     targetSdk = 36
-    versionCode = 2
-    versionName = "4.3"
+    versionCode = 3
+    versionName = "4.4"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -170,7 +170,7 @@ tasks.register("generateApkDownloadPage") {
 
       val chunkSize = 2_400_000 // ~2.4 MB per UTF-8 text file
       val chunks = b64.chunked(chunkSize)
-      val buildTag = "v43_${System.currentTimeMillis()}"
+      val buildTag = "v44_${System.currentTimeMillis()}"
       val scriptTags = StringBuilder()
       chunks.forEachIndexed { idx, part ->
         val partIndex = idx + 1
@@ -206,8 +206,8 @@ tasks.register("generateApkDownloadPage") {
 </head>
 <body>
   <div class="card">
-    <h1>WADE PRO V43 — APK</h1>
-    <p id="subtitle">جاري فحص أجزاء ملف التطبيق الإصدار 4.3 ($sizeMb MB)...</p>
+    <h1>WADE PRO V44 — APK</h1>
+    <p id="subtitle">جاري فحص أجزاء ملف التطبيق الإصدار 4.4 ($sizeMb MB)...</p>
 
     <div id="pickerSection" class="hidden">
       <div class="hint">

@@ -7,7 +7,7 @@ import com.example.data.DeductionMode
 import com.example.data.MaterialEstimate
 import com.example.data.OpeningDeduction
 import com.example.data.ProjectDocument
-import com.example.data.ProjectRepository
+import com.example.data.ProjectStore
 import com.example.data.RoomMeasurement
 import com.example.data.SiteNoteDocument
 import com.example.data.SketchLine
@@ -30,7 +30,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class ProjectsViewModel(
-    private val repository: ProjectRepository,
+    private val repository: ProjectStore,
     private val currentUserId: String
 ) : ViewModel() {
 

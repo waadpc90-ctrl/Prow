@@ -59,22 +59,48 @@ data class AppSettings(
     val audioEnabled: Boolean = true
 )
 
+/**
+ * Parses decimal numbers supporting Arabic-Indic (٠-٩), Persian (۰-۹), and comma separators.
+ */
+fun parseArabicDecimal(raw: String): Double? {
+    if (raw.isBlank()) return null
+    val sb = StringBuilder(raw.length)
+    for (ch in raw.trim()) {
+        when (ch) {
+            in '٠'..'٩' -> sb.append('0' + (ch - '٠'))
+            in '۰'..'۹' -> sb.append('0' + (ch - '۰'))
+            '،', ',' -> sb.append('.')
+            else -> sb.append(ch)
+        }
+    }
+    return sb.toString().toDoubleOrNull()
+}
+
 data class RoomMeasurement(
     val type: String = "غرفة",
     val length: Double = 0.0,
     val width: Double = 0.0,
     val height: Double = 0.0,
     val count: Int = 1,
-    val area: Double = 0.0
+    val area: Double = 0.0,
+    val label: String = "",
+    val trade: String = ""
 ) {
-    fun toFirestoreMap(): Map<String, Any> = mapOf(
-        "type" to type,
-        "length" to length,
-        "width" to width,
-        "height" to height,
-        "count" to count,
-        "area" to area
-    )
+    fun displayName(): String {
+        val base = label.ifBlank { type }
+        return if (trade.isNotBlank() && trade != "عام") "$base [$trade]" else base
+    }
+
+    fun toFirestoreMap(): Map<String, Any> = buildMap {
+        put("type", type)
+        put("length", length)
+        put("width", width)
+        put("height", height)
+        put("count", count)
+        put("area", area)
+        if (label.isNotBlank()) put("label", label.take(60))
+        if (trade.isNotBlank()) put("trade", trade.take(30))
+    }
 
     companion object {
         fun fromMap(map: Map<String, Any?>): RoomMeasurement = RoomMeasurement(
@@ -83,7 +109,9 @@ data class RoomMeasurement(
             width = (map["width"] as? Number)?.toDouble() ?: 0.0,
             height = (map["height"] as? Number)?.toDouble() ?: 0.0,
             count = (map["count"] as? Number)?.toInt() ?: 1,
-            area = (map["area"] as? Number)?.toDouble() ?: 0.0
+            area = (map["area"] as? Number)?.toDouble() ?: 0.0,
+            label = (map["label"] as? String) ?: "",
+            trade = (map["trade"] as? String) ?: ""
         )
     }
 }
@@ -119,15 +147,25 @@ data class MaterialEstimate(
     val primaryValue: String = "",
     val extraLines: List<Pair<String, String>> = emptyList(),
     val estimatedRange: String = "",
-    val assumptionNote: String = ""
+    val assumptionNote: String = "",
+    val zoneLabel: String = "",
+    val entryKey: String = ""
 ) {
-    fun toFirestoreMap(): Map<String, Any> = mapOf(
-        "categoryKey" to categoryKey,
-        "title" to title,
-        "summary" to summary,
-        "primaryLabel" to primaryLabel,
-        "primaryValue" to primaryValue
-    )
+    fun effectiveStorageKey(): String {
+        if (entryKey.isNotBlank()) return entryKey
+        if (zoneLabel.isBlank()) return categoryKey
+        val hash = (zoneLabel.trim().hashCode() and 0xFFFF).toString(16)
+        return "${categoryKey}_$hash"
+    }
+
+    fun toFirestoreMap(): Map<String, Any> = buildMap {
+        put("categoryKey", categoryKey)
+        put("title", title)
+        put("summary", summary)
+        put("primaryLabel", primaryLabel)
+        put("primaryValue", primaryValue)
+        if (zoneLabel.isNotBlank()) put("zoneLabel", zoneLabel.take(60))
+    }
 
     companion object {
         fun fromMap(key: String, map: Map<String, Any?>): MaterialEstimate = MaterialEstimate(
@@ -135,7 +173,9 @@ data class MaterialEstimate(
             title = (map["title"] as? String) ?: key,
             summary = (map["summary"] as? String) ?: "",
             primaryLabel = (map["primaryLabel"] as? String) ?: "",
-            primaryValue = (map["primaryValue"] as? String) ?: ""
+            primaryValue = (map["primaryValue"] as? String) ?: "",
+            zoneLabel = (map["zoneLabel"] as? String) ?: "",
+            entryKey = key
         )
     }
 }

@@ -28,7 +28,7 @@ import java.util.Locale
 class ProjectRepository(
     private val db: FirebaseFirestore,
     private val auth: FirebaseAuth = Firebase.auth
-) {
+) : ProjectStore {
     constructor(context: Context) : this(
         FirebaseFirestore.getInstance(
             context.applicationContext.getString(R.string.firestore_database_id)
@@ -44,7 +44,7 @@ class ProjectRepository(
         return uid
     }
 
-    fun observeProjects(userId: String): Flow<List<ProjectDocument>> = flow {
+    override fun observeProjects(userId: String): Flow<List<ProjectDocument>> = flow {
         require(userId.isNotBlank()) { "User ID must not be blank" }
         val path = "users/$userId/projects"
         emitAll(
@@ -72,7 +72,7 @@ class ProjectRepository(
         )
     }
 
-    fun observeNotes(userId: String, projectId: String): Flow<List<SiteNoteDocument>> = flow {
+    override fun observeNotes(userId: String, projectId: String): Flow<List<SiteNoteDocument>> = flow {
         require(userId.isNotBlank() && projectId.isNotBlank())
         val path = "users/$userId/projects/$projectId/notes"
         emitAll(
@@ -103,7 +103,7 @@ class ProjectRepository(
         )
     }
 
-    suspend fun createProject(userId: String, rawName: String, currency: String): Result<String> {
+    override suspend fun createProject(userId: String, rawName: String, currency: String): Result<String> {
         val name = rawName.trim().take(120)
         if (name.isEmpty()) return Result.failure(IllegalArgumentException("يرجى إدخال اسم المشروع"))
         var docPath = "users/$userId/projects"
@@ -139,7 +139,7 @@ class ProjectRepository(
         }
     }
 
-    suspend fun renameProject(userId: String, projectId: String, rawName: String): Result<Unit> {
+    override suspend fun renameProject(userId: String, projectId: String, rawName: String): Result<Unit> {
         val name = rawName.trim().take(120)
         if (name.isEmpty()) return Result.failure(IllegalArgumentException("يرجى إدخال اسم صحيح للمشروع"))
         var docPath = "users/$userId/projects/$projectId"
@@ -163,7 +163,7 @@ class ProjectRepository(
         }
     }
 
-    suspend fun deleteProject(userId: String, projectId: String): Result<Unit> {
+    override suspend fun deleteProject(userId: String, projectId: String): Result<Unit> {
         var docPath = "users/$userId/projects/$projectId"
         return try {
             val uid = requireUserId(userId)
@@ -185,7 +185,7 @@ class ProjectRepository(
         }
     }
 
-    suspend fun saveFullHouseMeasurements(
+    override suspend fun saveFullHouseMeasurements(
         userId: String,
         projectId: String,
         netArea: Double,
@@ -223,7 +223,7 @@ class ProjectRepository(
         }
     }
 
-    suspend fun saveMaterialEstimate(
+    override suspend fun saveMaterialEstimate(
         userId: String,
         projectId: String,
         existingMaterials: Map<String, Map<String, Any?>>,
@@ -239,7 +239,13 @@ class ProjectRepository(
             existingMaterials.forEach { (k, v) ->
                 merged[k] = v.filterValues { it != null }
             }
-            merged[estimate.categoryKey] = estimate.toFirestoreMap()
+            val desiredKey = estimate.effectiveStorageKey()
+            val storageKey = if (merged.containsKey(desiredKey) || merged.size < 10) {
+                desiredKey
+            } else {
+                estimate.categoryKey
+            }
+            merged[storageKey] = estimate.toFirestoreMap()
             docRef.update(
                 mapOf(
                     "materials" to merged,
@@ -255,7 +261,7 @@ class ProjectRepository(
         }
     }
 
-    suspend fun saveSketchLines(
+    override suspend fun saveSketchLines(
         userId: String,
         projectId: String,
         lines: List<SketchLine>
@@ -281,7 +287,7 @@ class ProjectRepository(
         }
     }
 
-    suspend fun addTextNote(
+    override suspend fun addTextNote(
         userId: String,
         projectId: String,
         text: String
@@ -312,11 +318,11 @@ class ProjectRepository(
         }
     }
 
-    suspend fun addImageNote(
+    override suspend fun addImageNote(
         userId: String,
         projectId: String,
         base64Jpeg: String,
-        caption: String = ""
+        caption: String
     ): Result<Unit> {
         if (base64Jpeg.isBlank() || base64Jpeg.length > 350000) {
             return Result.failure(IllegalArgumentException("حجم الصورة غير صالح"))
@@ -347,7 +353,7 @@ class ProjectRepository(
         }
     }
 
-    suspend fun deleteNote(userId: String, projectId: String, noteId: String): Result<Unit> {
+    override suspend fun deleteNote(userId: String, projectId: String, noteId: String): Result<Unit> {
         var docPath = "users/$userId/projects/$projectId/notes/$noteId"
         return try {
             val uid = requireUserId(userId)
@@ -365,7 +371,7 @@ class ProjectRepository(
         }
     }
 
-    suspend fun exportAllToJson(userId: String, projects: List<ProjectDocument>): Result<String> {
+    override suspend fun exportAllToJson(userId: String, projects: List<ProjectDocument>): Result<String> {
         return try {
             val uid = requireUserId(userId)
             val arr = JSONArray()
@@ -386,6 +392,8 @@ class ProjectRepository(
                             put("height", r.height)
                             put("count", r.count)
                             put("area", r.area)
+                            if (r.label.isNotBlank()) put("label", r.label)
+                            if (r.trade.isNotBlank()) put("trade", r.trade)
                         }
                     }))
                     put("openings", JSONArray(proj.parsedOpenings().map { o ->
@@ -404,6 +412,7 @@ class ProjectRepository(
                             put("summary", v.summary)
                             put("primaryLabel", v.primaryLabel)
                             put("primaryValue", v.primaryValue)
+                            if (v.zoneLabel.isNotBlank()) put("zoneLabel", v.zoneLabel)
                         })
                     }
                     put("materials", matObj)
@@ -444,7 +453,7 @@ class ProjectRepository(
         }
     }
 
-    suspend fun importFromJson(userId: String, jsonText: String): Result<Int> {
+    override suspend fun importFromJson(userId: String, jsonText: String): Result<Int> {
         return try {
             val uid = requireUserId(userId)
             val arr = JSONArray(jsonText)
@@ -474,7 +483,9 @@ class ProjectRepository(
                                 width = r.optDouble("width", r.optDouble("w", 0.0)).coerceAtLeast(0.0),
                                 height = r.optDouble("height", r.optDouble("h", 0.0)).coerceAtLeast(0.0),
                                 count = r.optInt("count", 1).coerceAtLeast(1),
-                                area = r.optDouble("area", 0.0).coerceAtLeast(0.0)
+                                area = r.optDouble("area", 0.0).coerceAtLeast(0.0),
+                                label = r.optString("label", ""),
+                                trade = r.optString("trade", "")
                             ).toFirestoreMap()
                         )
                     }

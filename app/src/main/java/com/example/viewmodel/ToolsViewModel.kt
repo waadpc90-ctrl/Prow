@@ -8,13 +8,20 @@ import com.example.data.MaterialEstimate
 import com.example.data.OpeningDeduction
 import com.example.data.RoomMeasurement
 import com.example.data.SketchLine
+import com.example.data.parseArabicDecimal
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 enum class FullHouseMode {
@@ -25,6 +32,8 @@ enum class FullHouseMode {
 
 data class FullHouseUiState(
     val mode: FullHouseMode = FullHouseMode.ROOM_WITH_CEILING,
+    val roomLabel: String = "",
+    val roomTrade: String = "عام",
     val fixedHeight: String = "",
     val roomLength: String = "",
     val roomWidth: String = "",
@@ -48,11 +57,12 @@ data class FullHouseUiState(
             DeductionMode.NONE -> 0.0
         }
     val netArea: Double get() = max(0.0, grossArea - effectiveDeduction)
-    val totalCost: Double get() = netArea * (unitPrice.toDoubleOrNull() ?: 0.0)
+    val totalCost: Double get() = netArea * (parseArabicDecimal(unitPrice) ?: 0.0)
 }
 
 data class MaterialsUiState(
     val selectedCategory: MaterialCategory = MaterialCategory.BRICK,
+    val zoneLabel: String = "",
     val brickWallThicknessCm: Int = 24,
     val lengthInput: String = "",
     val heightOrWidthInput: String = "",
@@ -72,8 +82,8 @@ data class PythagorasUiState(
 ) {
     val calculatedHeight: Double?
         get() {
-            val h = hypotenuse.toDoubleOrNull() ?: return null
-            val b = base.toDoubleOrNull() ?: return null
+            val h = parseArabicDecimal(hypotenuse) ?: return null
+            val b = parseArabicDecimal(base) ?: return null
             return if (h > b && h > 0.0 && b >= 0.0) sqrt(h * h - b * b) else null
         }
 }
@@ -83,20 +93,86 @@ data class QuickWallUiState(
     val currentLengthInput: String = "",
     val lengths: List<Double> = emptyList()
 ) {
-    val totalArea: Double get() = lengths.sum() * (fixedHeight.toDoubleOrNull() ?: 0.0)
+    val totalArea: Double get() = lengths.sum() * (parseArabicDecimal(fixedHeight) ?: 0.0)
 }
 
 data class StakeOutUiState(
     val targetMetersInput: String = "0.60",
     val manualSliderCm: Float = 0f
 ) {
-    val targetMeters: Double get() = (targetMetersInput.toDoubleOrNull() ?: 0.60).coerceAtLeast(0.05)
+    val targetMeters: Double get() = (parseArabicDecimal(targetMetersInput) ?: 0.60).coerceAtLeast(0.05)
 }
+
+data class SketchMetrics(
+    val perimeterMeters: Double = 0.0,
+    val floorAreaSqm: Double = 0.0,
+    val isClosedPolygon: Boolean = false,
+    val wallsGrossSqm: Double = 0.0,
+    val wallsNetSqm: Double = 0.0,
+    val roomWithCeilingSqm: Double = 0.0,
+    val skirtingMeters: Double = 0.0,
+    val vertexCount: Int = 0
+)
 
 data class SketchUiState(
     val lines: List<SketchLine> = emptyList(),
-    val snapEnabled: Boolean = true
-)
+    val snapEnabled: Boolean = true,
+    val roomName: String = "",
+    val ceilingHeightInput: String = "3.00",
+    val openingsDeductInput: String = "0"
+) {
+    fun computeMetrics(): SketchMetrics {
+        if (lines.isEmpty()) return SketchMetrics()
+        val perimeter = lines.sumOf { it.lengthMeters }
+        val height = (parseArabicDecimal(ceilingHeightInput) ?: 3.0).coerceAtLeast(0.0)
+        val openings = (parseArabicDecimal(openingsDeductInput) ?: 0.0).coerceAtLeast(0.0)
+        val wallsGross = perimeter * height
+        val wallsNet = max(0.0, wallsGross - openings)
+
+        // Reconstruct real-meter polygon vertices sequentially using each line's direction & real length
+        val pts = mutableListOf(0.0 to 0.0)
+        var cx = 0.0
+        var cy = 0.0
+        for (line in lines) {
+            val dx = (line.x2 - line.x1).toDouble()
+            val dy = (line.y2 - line.y1).toDouble()
+            val ang = atan2(dy, dx)
+            cx += cos(ang) * line.lengthMeters
+            cy += sin(ang) * line.lengthMeters
+            pts.add(cx to cy)
+        }
+
+        // Determine closure: either drawn start/end are close or real-meter endpoints are close
+        val firstLine = lines.first()
+        val lastLine = lines.last()
+        val normGap = hypot((lastLine.x2 - firstLine.x1).toDouble(), (lastLine.y2 - firstLine.y1).toDouble())
+        val meterGap = hypot(cx, cy)
+        val isClosed = lines.size >= 3 && (normGap < 0.09 || meterGap < max(0.65, perimeter * 0.08))
+
+        // Shoelace formula for exact polygon area (works for L-shape, T-shape, irregular rooms)
+        var area2 = 0.0
+        if (lines.size >= 3) {
+            val n = pts.size
+            for (i in 0 until n) {
+                val (x1, y1) = pts[i]
+                val (x2, y2) = pts[(i + 1) % n]
+                area2 += (x1 * y2 - x2 * y1)
+            }
+        }
+        val floorArea = if (lines.size >= 3) abs(area2) / 2.0 else 0.0
+
+        return SketchMetrics(
+            perimeterMeters = perimeter,
+            floorAreaSqm = floorArea,
+            isClosedPolygon = isClosed,
+            wallsGrossSqm = wallsGross,
+            wallsNetSqm = wallsNet,
+            roomWithCeilingSqm = wallsNet + floorArea,
+            skirtingMeters = perimeter,
+            vertexCount = pts.size - 1
+        )
+    }
+}
 
 class ToolsViewModel : ViewModel() {
 
@@ -120,6 +196,8 @@ class ToolsViewModel : ViewModel() {
 
     // --- 1. Full House ---
     fun setFhMode(mode: FullHouseMode) = _fullHouse.update { it.copy(mode = mode) }
+    fun setFhRoomLabel(v: String) = _fullHouse.update { it.copy(roomLabel = v.take(60)) }
+    fun setFhRoomTrade(v: String) = _fullHouse.update { it.copy(roomTrade = v) }
     fun setFhHeight(v: String) = _fullHouse.update { it.copy(fixedHeight = v) }
     fun setFhRoomLength(v: String) = _fullHouse.update { it.copy(roomLength = v) }
     fun setFhRoomWidth(v: String) = _fullHouse.update { it.copy(roomWidth = v) }
@@ -134,20 +212,32 @@ class ToolsViewModel : ViewModel() {
 
     fun addFullHouseItem(): String? {
         val st = _fullHouse.value
-        val mult = (parseDecimal(st.multiplier)?.toInt() ?: 1).coerceAtLeast(1)
+        val mult = (parseArabicDecimal(st.multiplier)?.toInt() ?: 1).coerceAtLeast(1)
+        val cleanLabel = st.roomLabel.trim()
+        val cleanTrade = st.roomTrade.trim()
         if (st.mode != FullHouseMode.SINGLE_WALL) {
-            val h = parseDecimal(st.fixedHeight) ?: 0.0
-            val l = parseDecimal(st.roomLength) ?: 0.0
-            val w = parseDecimal(st.roomWidth) ?: 0.0
+            val h = parseArabicDecimal(st.fixedHeight) ?: 0.0
+            val l = parseArabicDecimal(st.roomLength) ?: 0.0
+            val w = parseArabicDecimal(st.roomWidth) ?: 0.0
             if (h <= 0.0 || l <= 0.0 || w <= 0.0) return "يرجى إدخال الطول والعرض والارتفاع"
             val wallsArea = 2.0 * (l + w) * h
             val includeCeiling = st.mode == FullHouseMode.ROOM_WITH_CEILING
             val singleArea = if (includeCeiling) wallsArea + (l * w) else wallsArea
-            val label = if (includeCeiling) "غرفة" else "جدران فقط"
-            val item = RoomMeasurement(label, l, w, h, mult, singleArea * mult)
+            val typeLabel = if (includeCeiling) "غرفة" else "جدران فقط"
+            val item = RoomMeasurement(
+                type = typeLabel,
+                length = l,
+                width = w,
+                height = h,
+                count = mult,
+                area = singleArea * mult,
+                label = cleanLabel,
+                trade = cleanTrade
+            )
             _fullHouse.update {
                 it.copy(
                     rooms = listOf(item) + it.rooms,
+                    roomLabel = "",
                     roomLength = "",
                     roomWidth = "",
                     multiplier = "1"
@@ -155,14 +245,24 @@ class ToolsViewModel : ViewModel() {
             }
             return null
         } else {
-            val l = parseDecimal(st.wallLength) ?: 0.0
-            val w = parseDecimal(st.wallWidth) ?: 0.0
+            val l = parseArabicDecimal(st.wallLength) ?: 0.0
+            val w = parseArabicDecimal(st.wallWidth) ?: 0.0
             if (l <= 0.0 || w <= 0.0) return "يرجى إدخال الطول والعرض للجدار"
             val totalArea = (l * w) * mult
-            val item = RoomMeasurement("جدار", l, w, 0.0, mult, totalArea)
+            val item = RoomMeasurement(
+                type = "جدار",
+                length = l,
+                width = w,
+                height = 0.0,
+                count = mult,
+                area = totalArea,
+                label = cleanLabel,
+                trade = cleanTrade
+            )
             _fullHouse.update {
                 it.copy(
                     rooms = listOf(item) + it.rooms,
+                    roomLabel = "",
                     wallLength = "",
                     multiplier = "1"
                 )
@@ -173,9 +273,9 @@ class ToolsViewModel : ViewModel() {
 
     fun addFullHouseOpening(): String? {
         val st = _fullHouse.value
-        val w = st.openingWidth.toDoubleOrNull() ?: 0.0
-        val h = st.openingHeight.toDoubleOrNull() ?: 0.0
-        val mult = (st.openingMultiplier.toIntOrNull() ?: 1).coerceAtLeast(1)
+        val w = parseArabicDecimal(st.openingWidth) ?: 0.0
+        val h = parseArabicDecimal(st.openingHeight) ?: 0.0
+        val mult = (parseArabicDecimal(st.openingMultiplier)?.toInt() ?: 1).coerceAtLeast(1)
         if (w <= 0.0 || h <= 0.0) return "يرجى إدخال عرض وارتفاع الفتحة"
         val item = OpeningDeduction(w, h, mult, w * h * mult)
         _fullHouse.update {
@@ -237,27 +337,14 @@ class ToolsViewModel : ViewModel() {
 
     fun resetFullHouse() {
         _fullHouse.update {
-            it.copy(rooms = emptyList(), openings = emptyList(), roomLength = "", roomWidth = "", wallLength = "")
+            it.copy(rooms = emptyList(), openings = emptyList(), roomLabel = "", roomLength = "", roomWidth = "", wallLength = "")
         }
     }
 
     // --- 2. Materials Estimator ---
-    private fun parseDecimal(raw: String): Double? {
-        if (raw.isBlank()) return null
-        val sb = StringBuilder(raw.length)
-        for (ch in raw.trim()) {
-            when (ch) {
-                in '٠'..'٩' -> sb.append('0' + (ch - '٠'))
-                in '۰'..'۹' -> sb.append('0' + (ch - '۰'))
-                '،', ',' -> sb.append('.')
-                else -> sb.append(ch)
-            }
-        }
-        return sb.toString().toDoubleOrNull()
-    }
-
     fun selectMaterialCategory(cat: MaterialCategory) =
         _materials.update { it.copy(selectedCategory = cat, lastResult = null, disclaimerAccepted = false) }
+    fun setMatZoneLabel(v: String) = _materials.update { it.copy(zoneLabel = v.take(60)) }
     fun setBrickThickness(cm: Int) = _materials.update { it.copy(brickWallThicknessCm = cm) }
     fun setMatLength(v: String) = _materials.update { it.copy(lengthInput = v) }
     fun setMatHeight(v: String) = _materials.update { it.copy(heightOrWidthInput = v) }
@@ -269,20 +356,41 @@ class ToolsViewModel : ViewModel() {
     fun setConcreteMixRatio(ratio: ConcreteMixRatio) = _materials.update { it.copy(concreteMixRatio = ratio) }
     fun setMatDisclaimerAccepted(accepted: Boolean) = _materials.update { it.copy(disclaimerAccepted = accepted) }
 
+    fun prefillMaterialsFromArea(areaSqm: Double, zoneLabel: String, defaultCategory: MaterialCategory = MaterialCategory.TILE) {
+        if (areaSqm <= 0.0) return
+        val side = sqrt(areaSqm)
+        val lStr = String.format(Locale.US, "%.2f", areaSqm)
+        _materials.update {
+            it.copy(
+                selectedCategory = defaultCategory,
+                zoneLabel = zoneLabel.take(60),
+                lengthInput = lStr,
+                heightOrWidthInput = "1.00",
+                deductionSqmInput = "",
+                lastResult = null,
+                disclaimerAccepted = false
+            )
+        }
+        // Keep side reference unused warning free
+        if (side < 0) return
+    }
+
     fun calculateMaterial(defaultWastePercent: Int): String? {
         val st = _materials.value
-        val l = parseDecimal(st.lengthInput) ?: 0.0
-        val h = parseDecimal(st.heightOrWidthInput) ?: 0.0
+        val l = parseArabicDecimal(st.lengthInput) ?: 0.0
+        val h = parseArabicDecimal(st.heightOrWidthInput) ?: 0.0
         if (l <= 0.0 || h <= 0.0) return "يرجى إدخال الطول والارتفاع/العرض"
 
         val grossArea = l * h
-        val deduction = (parseDecimal(st.deductionSqmInput) ?: 0.0).coerceAtLeast(0.0)
+        val deduction = (parseArabicDecimal(st.deductionSqmInput) ?: 0.0).coerceAtLeast(0.0)
         if (deduction >= grossArea) return "مساحة خصم الفتحات أكبر من أو تساوي المساحة الكلية"
 
         val area = max(0.01, grossArea - deduction)
         val wastePercent = st.wasteOverridePercent ?: defaultWastePercent
         val wm = 1.0 + (wastePercent / 100.0)
         val areaStr = String.format(Locale.US, "%.2f", area)
+        val cleanZone = st.zoneLabel.trim()
+        val zoneSuffix = if (cleanZone.isNotEmpty()) " • $cleanZone" else ""
 
         val estimate = when (st.selectedCategory) {
             MaterialCategory.BRICK -> {
@@ -295,7 +403,7 @@ class ToolsViewModel : ViewModel() {
                 val sandCubic = String.format(Locale.US, "%.2f", (bricks / 1000.0) * 0.5)
                 MaterialEstimate(
                     categoryKey = MaterialCategory.BRICK.key,
-                    title = "طابوق (${st.brickWallThicknessCm} سم — تقديري)",
+                    title = "طابوق (${st.brickWallThicknessCm} سم)$zoneSuffix",
                     summary = "~$bricks طابوقة | أسمنت: ~$cementBags كيس | رمل: ~$sandCubic m³",
                     primaryLabel = "العدد المقترح (+تلف $wastePercent%)",
                     primaryValue = "$bricks طابوقة",
@@ -306,7 +414,8 @@ class ToolsViewModel : ViewModel() {
                         "العدد الصافي (بدون تلف)" to "$netBricks طابوقة",
                         "أسمنت تقديري (50 كغم)" to "$cementBags كيس",
                         "رمل بناء تقديري" to "$sandCubic m³"
-                    )
+                    ),
+                    zoneLabel = cleanZone
                 )
             }
             MaterialCategory.BLOCK -> {
@@ -318,7 +427,7 @@ class ToolsViewModel : ViewModel() {
                 val sandCubic = String.format(Locale.US, "%.2f", area * 0.045 * wm)
                 MaterialEstimate(
                     categoryKey = MaterialCategory.BLOCK.key,
-                    title = "بلوك بناء (تقديري)",
+                    title = "بلوك بناء$zoneSuffix",
                     summary = "~$blocks بلوكة | أسمنت: ~$cementBags كيس | رمل: ~$sandCubic m³",
                     primaryLabel = "العدد المقترح (+تلف $wastePercent%)",
                     primaryValue = "$blocks بلوكة",
@@ -329,7 +438,8 @@ class ToolsViewModel : ViewModel() {
                         "العدد الصافي (بدون تلف)" to "$netBlocks بلوكة",
                         "أسمنت تقديري (50 كغم)" to "$cementBags كيس",
                         "رمل مونة تقديري" to "$sandCubic m³"
-                    )
+                    ),
+                    zoneLabel = cleanZone
                 )
             }
             MaterialCategory.TILE -> {
@@ -340,7 +450,7 @@ class ToolsViewModel : ViewModel() {
                 val adhesiveBags = ceil((area / 4.5) * wm).toInt()
                 MaterialEstimate(
                     categoryKey = MaterialCategory.TILE.key,
-                    title = "كاشي / سيراميك (تقديري)",
+                    title = "كاشي / سيراميك$zoneSuffix",
                     summary = "~$pcs قطعة | مساحة $areaStr m² | لاصق: ~$adhesiveBags كيس",
                     primaryLabel = "عدد القطع (+تلف $wastePercent%)",
                     primaryValue = "$pcs قطعة",
@@ -350,7 +460,8 @@ class ToolsViewModel : ViewModel() {
                         "المساحة الصافية" to "$areaStr m²",
                         "القطع الصافية (بدون تلف)" to "$netPcs قطعة",
                         "لاصق سيراميك تقديري (20 كغم)" to "$adhesiveBags كيس"
-                    )
+                    ),
+                    zoneLabel = cleanZone
                 )
             }
             MaterialCategory.PAINT -> {
@@ -360,7 +471,7 @@ class ToolsViewModel : ViewModel() {
                 val maxGal = gallons + 1
                 MaterialEstimate(
                     categoryKey = MaterialCategory.PAINT.key,
-                    title = "صبغ (${st.paintLayers} أوجه — تقديري)",
+                    title = "صبغ (${st.paintLayers} أوجه)$zoneSuffix",
                     summary = "~$gallons غالون (5 لتر) | ~$liters لتر (${st.paintLayers} أوجه)",
                     primaryLabel = "عدد الغالونات (+تلف $wastePercent%)",
                     primaryValue = "$gallons غالون",
@@ -370,11 +481,12 @@ class ToolsViewModel : ViewModel() {
                         "المساحة الصافية" to "$areaStr m²",
                         "المساحة الإجمالية (${st.paintLayers} أوجه)" to "${String.format(Locale.US, "%.2f", area * st.paintLayers)} m²",
                         "الكمية التقديرية باللتر" to "$liters لتر"
-                    )
+                    ),
+                    zoneLabel = cleanZone
                 )
             }
             MaterialCategory.CONCRETE -> {
-                val th = (parseDecimal(st.concreteThicknessMeters) ?: 0.1).coerceAtLeast(0.01)
+                val th = (parseArabicDecimal(st.concreteThicknessMeters) ?: 0.1).coerceAtLeast(0.01)
                 val mix = st.concreteMixRatio
                 val netVol = area * th
                 val vol = netVol * wm
@@ -386,7 +498,7 @@ class ToolsViewModel : ViewModel() {
                 val gravel = String.format(Locale.US, "%.2f", vol * mix.gravelM3PerM3)
                 MaterialEstimate(
                     categoryKey = MaterialCategory.CONCRETE.key,
-                    title = "خرسانة صب (${mix.code} — تقديري)",
+                    title = "خرسانة صب (${mix.code})$zoneSuffix",
                     summary = "~$volStr m³ | أسمنت: ~$cement كيس | رمل: ~$sand m³ | حصى: ~$gravel m³",
                     primaryLabel = "حجم الصب (+تلف $wastePercent%)",
                     primaryValue = "$volStr m³",
@@ -397,7 +509,8 @@ class ToolsViewModel : ViewModel() {
                         "أسمنت تقديري (50 كغم)" to "$cement كيس",
                         "رمل مغسول تقديري" to "$sand m³",
                         "حصى (جلمود) تقديري" to "$gravel m³"
-                    )
+                    ),
+                    zoneLabel = cleanZone
                 )
             }
             MaterialCategory.GYPSUM -> {
@@ -411,7 +524,7 @@ class ToolsViewModel : ViewModel() {
                 val angle = ceil(((l + h) * 2.0) / 3.0).toInt()
                 MaterialEstimate(
                     categoryKey = MaterialCategory.GYPSUM.key,
-                    title = "سقوف ثانوية 60×60 (تقديري)",
+                    title = "سقوف ثانوية 60×60$zoneSuffix",
                     summary = "~$tiles بلاطة | Main T: ~$mainT | Cross120: ~$cross120 | زاوية: ~$angle",
                     primaryLabel = "البلاطات (+تلف $wastePercent%)",
                     primaryValue = "$tiles بلاطة",
@@ -424,7 +537,8 @@ class ToolsViewModel : ViewModel() {
                         "Cross T (1.2m)" to "$cross120 قطعة",
                         "Cross T (0.6m)" to "$cross60 قطعة",
                         "زاوية جدار (3m)" to "$angle قطعة"
-                    )
+                    ),
+                    zoneLabel = cleanZone
                 )
             }
         }
@@ -440,7 +554,7 @@ class ToolsViewModel : ViewModel() {
     fun setQuickWallHeight(v: String) = _quickWall.update { it.copy(fixedHeight = v) }
     fun setQuickWallLengthInput(v: String) = _quickWall.update { it.copy(currentLengthInput = v) }
     fun addQuickWallLength(): Boolean {
-        val len = _quickWall.value.currentLengthInput.toDoubleOrNull() ?: 0.0
+        val len = parseArabicDecimal(_quickWall.value.currentLengthInput) ?: 0.0
         if (len <= 0.0) return false
         _quickWall.update { it.copy(lengths = it.lengths + len, currentLengthInput = "") }
         return true
@@ -453,13 +567,23 @@ class ToolsViewModel : ViewModel() {
     }
     fun transferQuickWallToFullHouse(): String? {
         val st = _quickWall.value
-        val h = st.fixedHeight.toDoubleOrNull() ?: 0.0
+        val h = parseArabicDecimal(st.fixedHeight) ?: 0.0
         val totalLen = st.lengths.sum()
         if (h <= 0.0) return "يرجى إدخال ارتفاع الجدران أولاً"
         if (totalLen <= 0.0) return "يرجى إضافة طول جدار واحد على الأقل"
         val area = totalLen * h
-        val item = RoomMeasurement("جدار", totalLen, h, 0.0, 1, area)
+        val item = RoomMeasurement(
+            type = "جدار",
+            length = totalLen,
+            width = h,
+            height = 0.0,
+            count = 1,
+            area = area,
+            label = "مجموع ${st.lengths.size} جدران"
+        )
         _fullHouse.update { it.copy(rooms = listOf(item) + it.rooms) }
+        // Clear lengths automatically after transfer to prevent accidental double-counting
+        _quickWall.update { it.copy(lengths = emptyList(), currentLengthInput = "") }
         return null
     }
     fun clearQuickWalls() = _quickWall.update { it.copy(lengths = emptyList(), currentLengthInput = "") }
@@ -468,10 +592,112 @@ class ToolsViewModel : ViewModel() {
     fun setStakeTarget(v: String) = _stakeOut.update { it.copy(targetMetersInput = v) }
     fun setStakeSliderCm(cm: Float) = _stakeOut.update { it.copy(manualSliderCm = cm) }
 
-    // --- 6. CAD Sketch ---
+    // --- 6. Auto-Scaled CAD Sketch → BOQ Engine ---
     fun addSketchLine(line: SketchLine) = _sketch.update { it.copy(lines = it.lines + line) }
     fun undoSketchLine() = _sketch.update { it.copy(lines = it.lines.dropLast(1)) }
     fun clearSketch() = _sketch.update { it.copy(lines = emptyList()) }
     fun toggleSketchSnap() = _sketch.update { it.copy(snapEnabled = !it.snapEnabled) }
     fun loadSketchLines(lines: List<SketchLine>) = _sketch.update { it.copy(lines = lines) }
+    fun setSketchRoomName(v: String) = _sketch.update { it.copy(roomName = v.take(60)) }
+    fun setSketchHeight(v: String) = _sketch.update { it.copy(ceilingHeightInput = v) }
+    fun setSketchOpeningsDeduct(v: String) = _sketch.update { it.copy(openingsDeductInput = v) }
+
+    /**
+     * Reconstructs exact proportional coordinates from every line's direction & real meter length,
+     * centering and scaling the entire floorplan neatly inside [0.10 .. 0.90].
+     */
+    fun autoScaleSketch(): Boolean {
+        val lines = _sketch.value.lines
+        if (lines.isEmpty()) return false
+
+        val rawSegs = mutableListOf<Pair<Pair<Double, Double>, Pair<Double, Double>>>()
+        var cx = 0.0
+        var cy = 0.0
+        for (i in lines.indices) {
+            val l = lines[i]
+            val ang = atan2((l.y2 - l.y1).toDouble(), (l.x2 - l.x1).toDouble())
+            val startPt = if (i == 0) {
+                0.0 to 0.0
+            } else {
+                val prev = lines[i - 1]
+                val connected = hypot((l.x1 - prev.x2).toDouble(), (l.y1 - prev.y2).toDouble()) < 0.06
+                if (connected) cx to cy else (cx + (l.x1 - prev.x2) * 5.0) to (cy + (l.y1 - prev.y2) * 5.0)
+            }
+            val endX = startPt.first + cos(ang) * l.lengthMeters
+            val endY = startPt.second + sin(ang) * l.lengthMeters
+            rawSegs.add(startPt to (endX to endY))
+            cx = endX
+            cy = endY
+        }
+
+        var minX = Double.POSITIVE_INFINITY
+        var maxX = Double.NEGATIVE_INFINITY
+        var minY = Double.POSITIVE_INFINITY
+        var maxY = Double.NEGATIVE_INFINITY
+        for ((a, b) in rawSegs) {
+            minX = min(minX, min(a.first, b.first))
+            maxX = max(maxX, max(a.first, b.first))
+            minY = min(minY, min(a.second, b.second))
+            maxY = max(maxY, max(a.second, b.second))
+        }
+        val span = max(maxX - minX, maxY - minY).coerceAtLeast(0.1)
+        val scale = 0.76 / span
+        val padX = (1.0 - (maxX - minX) * scale) / 2.0
+        val padY = (1.0 - (maxY - minY) * scale) / 2.0
+
+        val scaled = lines.mapIndexed { idx, orig ->
+            val (a, b) = rawSegs[idx]
+            SketchLine(
+                x1 = (padX + (a.first - minX) * scale).toFloat().coerceIn(0.05f, 0.95f),
+                y1 = (padY + (a.second - minY) * scale).toFloat().coerceIn(0.05f, 0.95f),
+                x2 = (padX + (b.first - minX) * scale).toFloat().coerceIn(0.05f, 0.95f),
+                y2 = (padY + (b.second - minY) * scale).toFloat().coerceIn(0.05f, 0.95f),
+                lengthMeters = orig.lengthMeters
+            )
+        }
+        _sketch.update { it.copy(lines = scaled) }
+        return true
+    }
+
+    fun transferSketchToFullHouse(includeCeiling: Boolean, trade: String = "عام"): String? {
+        val st = _sketch.value
+        if (st.lines.isEmpty()) return "ارسم ضلعاً واحداً على الأقل أولاً"
+        val metrics = st.computeMetrics()
+        val h = parseArabicDecimal(st.ceilingHeightInput) ?: 0.0
+        if (h <= 0.0) return "أدخل ارتفاع الجدار أولاً"
+        val area = if (includeCeiling && metrics.floorAreaSqm > 0.0) {
+            metrics.roomWithCeilingSqm
+        } else {
+            metrics.wallsNetSqm
+        }
+        if (area <= 0.0) return "المساحة المحسوبة تساوي صفراً"
+        val label = st.roomName.trim().ifBlank { "مخطط (${st.lines.size} أضلاع)" }
+        val item = RoomMeasurement(
+            type = if (includeCeiling) "مخطط غرفة+سقف" else "مخطط جدران",
+            length = (metrics.perimeterMeters * 100.0).toInt() / 100.0,
+            width = (metrics.floorAreaSqm * 100.0).toInt() / 100.0,
+            height = h,
+            count = 1,
+            area = area,
+            label = label,
+            trade = trade
+        )
+        _fullHouse.update { it.copy(rooms = listOf(item) + it.rooms) }
+        return null
+    }
+
+    fun addWallFromPhoto(length: Double, height: Double, label: String) {
+        if (length <= 0.0 || height <= 0.0) return
+        val item = RoomMeasurement(
+            type = "جدار",
+            length = length,
+            width = height,
+            height = height,
+            count = 1,
+            area = length * height,
+            label = label.trim().ifBlank { "جدار من الصورة" },
+            trade = _fullHouse.value.roomTrade
+        )
+        _fullHouse.update { it.copy(rooms = listOf(item) + it.rooms) }
+    }
 }

@@ -855,3 +855,78 @@ val Icons.Filled.ContentCopy: ImageVector by lazy {
     }
 }
 
+val Icons.Filled.FlashOn: ImageVector by lazy {
+    filledIcon("Filled.FlashOn") {
+        moveTo(7f, 2f)
+        verticalLineToRelative(11f)
+        horizontalLineToRelative(3f)
+        verticalLineToRelative(9f)
+        lineToRelative(7f, -12f)
+        horizontalLineToRelative(-4f)
+        lineToRelative(4f, -8f)
+        close()
+    }
+}
+
+val Icons.Filled.FlashOff: ImageVector by lazy {
+    filledIcon("Filled.FlashOff") {
+        moveTo(3.27f, 3f)
+        lineTo(2f, 4.27f)
+        lineToRelative(5f, 5f)
+        verticalLineTo(13f)
+        horizontalLineToRelative(3f)
+        verticalLineToRelative(9f)
+        lineToRelative(3.58f, -6.14f)
+        lineTo(17.73f, 20f)
+        lineTo(19f, 18.73f)
+        lineTo(3.27f, 3f)
+        close()
+        moveTo(17f, 10f)
+        horizontalLineToRelative(-4f)
+        lineToRelative(4f, -8f)
+        horizontalLineTo(7f)
+        verticalLineToRelative(2.18f)
+        lineToRelative(8.46f, 8.46f)
+        lineTo(17f, 10f)
+        close()
+    }
+}
+
+val Icons.Filled.FlipCameraAndroid: ImageVector by lazy {
+    filledIcon("Filled.FlipCameraAndroid") {
+        moveTo(9f, 12f)
+        curveToRelative(0f, 1.66f, 1.34f, 3f, 3f, 3f)
+        reflectiveCurveToRelative(3f, -1.34f, 3f, -3f)
+        reflectiveCurveToRelative(-1.34f, -3f, -3f, -3f)
+        reflectiveCurveToRelative(-3f, 1.34f, -3f, 3f)
+        close()
+        moveTo(8f, 10f)
+        verticalLineTo(8f)
+        horizontalLineTo(5.09f)
+        curveTo(6.47f, 5.61f, 9.05f, 4f, 12f, 4f)
+        curveToRelative(3.72f, 0f, 6.85f, 2.56f, 7.74f, 6f)
+        horizontalLineToRelative(2.06f)
+        curveToRelative(-0.93f, -4.56f, -4.96f, -8f, -9.8f, -8f)
+        curveTo(8.73f, 2f, 5.82f, 3.58f, 4f, 6.01f)
+        verticalLineTo(4f)
+        horizontalLineTo(2f)
+        verticalLineToRelative(6f)
+        horizontalLineToRelative(6f)
+        close()
+        moveTo(16f, 14f)
+        verticalLineToRelative(2f)
+        horizontalLineToRelative(2.91f)
+        curveToRelative(-1.38f, 2.39f, -3.96f, 4f, -6.91f, 4f)
+        curveToRelative(-3.72f, 0f, -6.85f, -2.56f, -7.74f, -6f)
+        horizontalLineTo(2.2f)
+        curveToRelative(0.93f, 4.56f, 4.96f, 8f, 9.8f, 8f)
+        curveToRelative(3.27f, 0f, 6.18f, -1.58f, 8f, -4.01f)
+        verticalLineTo(20f)
+        horizontalLineToRelative(2f)
+        verticalLineToRelative(-6f)
+        horizontalLineToRelative(-6f)
+        close()
+    }
+}
+
+

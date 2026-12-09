@@ -56,7 +56,8 @@ import com.example.ui.theme.LocalWadeColors
 
 @Composable
 fun AuthScreen(
-    onAuthSuccess: () -> Unit
+    onAuthSuccess: () -> Unit,
+    onContinueOffline: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -178,12 +179,12 @@ fun AuthScreen(
                     FeatureRow(
                         icon = Icons.Default.Straighten,
                         tint = wade.neonCyan,
-                        text = "ذرعة شاملة، مخمن مواد، قبان رقمي ومخطط CAD"
+                        text = "ذرعة شاملة، مخطط CAD ذاتي المقياس، وقياس فوق الصور"
                     )
                     FeatureRow(
                         icon = Icons.Default.CloudDone,
                         tint = wade.successGreen,
-                        text = "مزامنة سحابية فورية للمشاريع وكشوفات PDF"
+                        text = "مزامنة سحابية فورية أو عمل ميداني سريع بدون إنترنت"
                     )
 
                     Spacer(Modifier.height(6.dp))
@@ -248,6 +249,22 @@ fun AuthScreen(
                                 style = MaterialTheme.typography.titleMedium
                             )
                         }
+                    }
+
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = onContinueOffline,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, wade.neonCyan.copy(alpha = 0.55f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .testTag("offline_field_mode_button")
+                    ) {
+                        Text(
+                            text = "دخول ميداني سريع بدون إنترنت",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = wade.neonCyan
+                        )
                     }
                 }
             }

@@ -7,6 +7,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -43,16 +46,24 @@ private fun WadeProRoot(auth: FirebaseAuth = Firebase.auth) {
     )
     val settings by hardwareVm.settings.collectAsStateWithLifecycle()
     val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
+    var offlineFieldMode by rememberSaveable { mutableStateOf(false) }
 
     WadeProTheme(isSunMode = settings.sunMode) {
         val user = currentUser
-        if (user == null) {
-            AuthScreen(onAuthSuccess = { /* AuthStateListener drives transition automatically */ })
+        if (user == null && !offlineFieldMode) {
+            AuthScreen(
+                onAuthSuccess = { offlineFieldMode = false },
+                onContinueOffline = { offlineFieldMode = true }
+            )
         } else {
-            key(user.uid) {
+            val effectiveUserId = user?.uid ?: "offline_local"
+            val isOffline = user == null
+            key(effectiveUserId) {
                 MainShellScreen(
-                    currentUserId = user.uid,
-                    userEmail = user.email,
+                    currentUserId = effectiveUserId,
+                    userEmail = user?.email,
+                    isOfflineMode = isOffline,
+                    onRequestSignIn = { offlineFieldMode = false },
                     hardwareVm = hardwareVm
                 )
             }

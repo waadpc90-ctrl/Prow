@@ -44,6 +44,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -235,6 +236,17 @@ fun MaterialsToolSheet(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        OutlinedTextField(
+                            value = state.zoneLabel,
+                            onValueChange = toolsVm::setMatZoneLabel,
+                            placeholder = { Text("اسم المنطقة / الطابق (اختياري — لحفظ أكثر من تقدير)") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("mat_zone_label_input")
+                        )
+
                         if (state.selectedCategory == MaterialCategory.BRICK) {
                             SegmentedToggleRow(
                                 options = listOf("جدار 12 سم", "جدار 24 سم"),

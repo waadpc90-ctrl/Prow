@@ -105,11 +105,13 @@ fun NewProjectDialog(
 fun SettingsDialog(
     settings: AppSettings,
     userEmail: String?,
+    isOfflineMode: Boolean = false,
     onCurrencyChange: (String) -> Unit,
     onWasteChange: (Int) -> Unit,
     onExportJsonClick: () -> Unit,
     onImportJsonClick: () -> Unit,
     onExportApkClick: () -> Unit = {},
+    onSignInClick: () -> Unit = {},
     onSignOutClick: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -119,9 +121,23 @@ fun SettingsDialog(
         title = { Text(stringResource(R.string.settings_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                if (!userEmail.isNullOrBlank()) {
+                if (isOfflineMode) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = wade.neonCyan.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, wade.neonCyan.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "الوضع الميداني المحلي (حفظ على الجهاز بدون إنترنت)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = wade.neonCyan,
+                            modifier = Modifier.padding(10.dp)
+                        )
+                    }
+                } else if (!userEmail.isNullOrBlank()) {
                     Text(
-                        text = "الحساب المتصل: $userEmail",
+                        text = "الحساب السحابي: $userEmail",
                         style = MaterialTheme.typography.labelSmall,
                         color = wade.cyberBlue
                     )
@@ -199,22 +215,41 @@ fun SettingsDialog(
                     Text("استرجاع البيانات من ملف")
                 }
 
-                OutlinedButton(
-                    onClick = {
-                        onDismiss()
-                        onSignOutClick()
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, wade.errorRed.copy(alpha = 0.4f)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = wade.errorRed),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("settings_sign_out")
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.action_sign_out))
+                if (isOfflineMode) {
+                    Button(
+                        onClick = {
+                            onDismiss()
+                            onSignInClick()
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = wade.cyberBlue, contentColor = Color.White),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("settings_switch_to_cloud")
+                    ) {
+                        Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("تسجيل الدخول بحساب Google للمزامنة")
+                    }
+                } else {
+                    OutlinedButton(
+                        onClick = {
+                            onDismiss()
+                            onSignOutClick()
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, wade.errorRed.copy(alpha = 0.4f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = wade.errorRed),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("settings_sign_out")
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.action_sign_out))
+                    }
                 }
             }
         },

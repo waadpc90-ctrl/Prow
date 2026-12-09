@@ -73,8 +73,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.R
 import com.example.data.AppTab
 import com.example.data.EngineeringTool
+import com.example.data.LocalProjectStore
 import com.example.data.ProjectRepository
 import com.example.data.UiState
+import com.example.data.parseArabicDecimal
 import com.example.data.signOutUser
 import com.example.hardware.BleConnectionStatus
 import com.example.hardware.LaserHardwareState
@@ -97,6 +99,8 @@ import java.util.Locale
 fun MainShellScreen(
     currentUserId: String,
     userEmail: String?,
+    isOfflineMode: Boolean = false,
+    onRequestSignIn: () -> Unit = {},
     hardwareVm: HardwareViewModel
 ) {
     val context = LocalContext.current
@@ -108,9 +112,13 @@ fun MainShellScreen(
         factory = viewModelFactory {
             initializer {
                 val app = checkNotNull(this[APPLICATION_KEY])
-                val dbId = app.getString(R.string.firestore_database_id)
-                val db = FirebaseFirestore.getInstance(dbId)
-                ProjectsViewModel(ProjectRepository(db), currentUserId)
+                val store = if (isOfflineMode) {
+                    LocalProjectStore(app)
+                } else {
+                    val dbId = app.getString(R.string.firestore_database_id)
+                    ProjectRepository(FirebaseFirestore.getInstance(dbId))
+                }
+                ProjectsViewModel(store, currentUserId)
             }
         }
     )
@@ -224,6 +232,7 @@ fun MainShellScreen(
                         laserState = laserState,
                         isSunMode = settings.sunMode,
                         audioEnabled = settings.audioEnabled,
+                        isOfflineMode = isOfflineMode,
                         onOpenSettings = { showSettingsDialog = true },
                         onToggleSun = hardwareVm::toggleSunMode,
                         onToggleAudio = hardwareVm::toggleAudio,
@@ -290,6 +299,21 @@ fun MainShellScreen(
                                 onUndo = toolsVm::undoSketchLine,
                                 onClear = toolsVm::clearSketch,
                                 onToggleSnap = toolsVm::toggleSketchSnap,
+                                onAutoScale = toolsVm::autoScaleSketch,
+                                onSetRoomName = toolsVm::setSketchRoomName,
+                                onSetHeight = toolsVm::setSketchHeight,
+                                onSetOpeningsDeduct = toolsVm::setSketchOpeningsDeduct,
+                                onTransferToFullHouse = { includeCeiling ->
+                                    val err = toolsVm.transferSketchToFullHouse(includeCeiling)
+                                    if (err == null) {
+                                        activeTool = EngineeringTool.FULL_HOUSE
+                                    }
+                                    err
+                                },
+                                onSendAreaToMaterials = { category, areaSqm, zone ->
+                                    toolsVm.prefillMaterialsFromArea(category, areaSqm, zone)
+                                    activeTool = EngineeringTool.MATERIALS
+                                },
                                 onLoadProjectSketch = toolsVm::loadSketchLines,
                                 onSaveSketchToProject = { pid ->
                                     projectsVm.saveSketchToProject(pid, sketchState.lines)
@@ -298,8 +322,14 @@ fun MainShellScreen(
                             )
                             AppTab.CAMERA -> CameraTabScreen(
                                 projects = projectsList,
+                                currentLaserMeters = laserState.laserReadingMeters,
+                                onSnipeLaser = { hardwareVm.snipeLaserMeasurement() ?: 0.0 },
                                 onSavePhotoToProject = { pid, b64, caption ->
                                     projectsVm.addImageNote(pid, b64, caption)
+                                },
+                                onTransferPhotoWallToBoq = { length, height, label ->
+                                    toolsVm.addWallFromPhoto(length, height, label)
+                                    activeTool = EngineeringTool.FULL_HOUSE
                                 },
                                 onShowMessage = ::showToast
                             )
@@ -326,7 +356,7 @@ fun MainShellScreen(
                         projectsVm.saveFullHouseToProject(
                             projectId = pid,
                             netArea = fullHouseState.netArea,
-                            unitPrice = fullHouseState.unitPrice.toDoubleOrNull() ?: 0.0,
+                            unitPrice = parseArabicDecimal(fullHouseState.unitPrice) ?: 0.0,
                             totalCost = fullHouseState.totalCost,
                             currency = settings.currency,
                             deductionMode = fullHouseState.deductionMode,
@@ -414,11 +444,13 @@ fun MainShellScreen(
         SettingsDialog(
             settings = settings,
             userEmail = userEmail,
+            isOfflineMode = isOfflineMode,
             onCurrencyChange = hardwareVm::setCurrency,
             onWasteChange = hardwareVm::setWastePercent,
             onExportJsonClick = { exportBackupLauncher.launch("wade_pro_backup.json") },
             onImportJsonClick = { importBackupLauncher.launch(arrayOf("application/json", "text/*")) },
             onExportApkClick = { exportApkLauncher.launch("WadePro.apk") },
+            onSignInClick = onRequestSignIn,
             onSignOutClick = { signOutUser(credentialManager, scope) },
             onDismiss = { showSettingsDialog = false }
         )
@@ -444,6 +476,7 @@ private fun WadeTopHeader(
     laserState: LaserHardwareState,
     isSunMode: Boolean,
     audioEnabled: Boolean,
+    isOfflineMode: Boolean = false,
     onOpenSettings: () -> Unit,
     onToggleSun: () -> Unit,
     onToggleAudio: () -> Unit,
@@ -503,6 +536,12 @@ private fun WadeTopHeader(
                             text = "محاكاة",
                             style = MaterialTheme.typography.labelSmall,
                             color = wade.simOrange
+                        )
+                    } else if (isOfflineMode) {
+                        Text(
+                            text = "ميداني محلي",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = wade.neonCyan
                         )
                     }
                 }

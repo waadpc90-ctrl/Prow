@@ -17,19 +17,28 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.Architecture
+import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.nativeCanvas
@@ -50,14 +60,18 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.MaterialCategory
 import com.example.data.ProjectDocument
 import com.example.data.SketchLine
+import com.example.data.parseArabicDecimal
 import com.example.ui.components.LaserInputField
 import com.example.ui.components.ProjectSelectorDropdown
+import com.example.ui.theme.DigitalTechnicalStyle
 import com.example.ui.theme.LocalWadeColors
 import com.example.viewmodel.SketchUiState
 import java.util.Locale
@@ -77,6 +91,12 @@ fun SketchTabScreen(
     onUndo: () -> Unit,
     onClear: () -> Unit,
     onToggleSnap: () -> Unit,
+    onAutoScale: () -> Boolean,
+    onSetRoomName: (String) -> Unit,
+    onSetHeight: (String) -> Unit,
+    onSetOpeningsDeduct: (String) -> Unit,
+    onTransferToFullHouse: (includeCeiling: Boolean) -> String?,
+    onSendAreaToMaterials: (areaSqm: Double, zoneLabel: String, category: MaterialCategory) -> Unit,
     onLoadProjectSketch: (List<SketchLine>) -> Unit,
     onSaveSketchToProject: (String) -> Unit,
     onShowMessage: (String) -> Unit
@@ -87,7 +107,10 @@ fun SketchTabScreen(
     var dragCurrentNormalized by remember { mutableStateOf<Offset?>(null) }
     var pendingSegment by remember { mutableStateOf<Pair<Offset, Offset>?>(null) }
     var lengthInput by remember { mutableStateOf("") }
-    var selectedProjectId by remember { mutableStateOf<String?>(null) }
+    var selectedProjectId by remember { mutableStateOf<String?>(projects.firstOrNull()?.id) }
+    var showBoqGeneratorDialog by remember { mutableStateOf(false) }
+
+    val metrics = remember(sketchState) { sketchState.computeMetrics() }
 
     fun snapToVertexOrAngle(
         rawNorm: Offset,
@@ -95,7 +118,6 @@ fun SketchTabScreen(
         w: Float,
         h: Float
     ): Offset {
-        // 1. Magnetic snap to any existing endpoint within 24px
         val snapRadiusPx = 28f
         for (line in sketchState.lines) {
             val v1 = Offset(line.x1, line.y1)
@@ -103,7 +125,6 @@ fun SketchTabScreen(
             if (hypot((rawNorm.x - v1.x) * w, (rawNorm.y - v1.y) * h) <= snapRadiusPx) return v1
             if (hypot((rawNorm.x - v2.x) * w, (rawNorm.y - v2.y) * h) <= snapRadiusPx) return v2
         }
-        // 2. Angle snap (45°/90°) relative to anchor if enabled
         if (sketchState.snapEnabled && anchorNorm != null) {
             val dx = (rawNorm.x - anchorNorm.x) * w
             val dy = (rawNorm.y - anchorNorm.y) * h
@@ -131,8 +152,8 @@ fun SketchTabScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // Toolbar
         Row(
@@ -140,7 +161,7 @@ fun SketchTabScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -156,7 +177,7 @@ fun SketchTabScreen(
                             }
                         },
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(44.dp)
                             .testTag("sketch_undo_button")
                     ) {
                         Icon(
@@ -177,7 +198,7 @@ fun SketchTabScreen(
                             onClear()
                         },
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(44.dp)
                             .testTag("sketch_clear_button")
                     ) {
                         Icon(
@@ -187,14 +208,38 @@ fun SketchTabScreen(
                         )
                     }
                 }
+                Surface(
+                    onClick = {
+                        if (onAutoScale()) {
+                            onShowMessage("تم ضبط المخطط بمقياس رسم حقيقي")
+                        } else {
+                            onShowMessage("ارسم ضلعاً واحداً على الأقل أولاً")
+                        }
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    color = wade.neonCyan.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, wade.neonCyan.copy(alpha = 0.4f)),
+                    modifier = Modifier
+                        .height(44.dp)
+                        .testTag("sketch_autoscale_button")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(Icons.Default.Architecture, contentDescription = null, tint = wade.neonCyan, modifier = Modifier.size(16.dp))
+                        Text("مقياس حقيقي", style = MaterialTheme.typography.labelSmall, color = wade.neonCyan)
+                    }
+                }
             }
 
             FilterChip(
                 selected = sketchState.snapEnabled,
                 onClick = onToggleSnap,
-                label = { Text("تقييد الشبكة 45°/90°") },
+                label = { Text("45°/90°", style = MaterialTheme.typography.labelSmall) },
                 leadingIcon = {
-                    Icon(Icons.Default.GridOn, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.GridOn, contentDescription = null, modifier = Modifier.size(16.dp))
                 },
                 modifier = Modifier.testTag("sketch_snap_toggle")
             )
@@ -281,7 +326,7 @@ fun SketchTabScreen(
                         }
                         .testTag("sketch_canvas")
                 ) {
-                    // Draw 24dp blueprint grid
+                    // Blueprint grid
                     val step = 24.dp.toPx()
                     val gridColor = wade.cyberBlue.copy(alpha = 0.12f)
                     var gx = 0f
@@ -293,6 +338,22 @@ fun SketchTabScreen(
                     while (gy < size.height) {
                         drawLine(gridColor, Offset(0f, gy), Offset(size.width, gy), strokeWidth = 1f)
                         gy += step
+                    }
+
+                    // Translucent polygon fill when 3+ edges are drawn
+                    if (sketchState.lines.size >= 3) {
+                        val polyPath = Path().apply {
+                            val first = sketchState.lines.first()
+                            moveTo(first.x1 * size.width, first.y1 * size.height)
+                            sketchState.lines.forEach { l ->
+                                lineTo(l.x2 * size.width, l.y2 * size.height)
+                            }
+                            close()
+                        }
+                        drawPath(
+                            path = polyPath,
+                            color = (if (metrics.isClosedPolygon) wade.successGreen else wade.cyberBlue).copy(alpha = 0.10f)
+                        )
                     }
 
                     val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -334,7 +395,6 @@ fun SketchTabScreen(
                         drawContext.canvas.nativeCanvas.drawText(label, mx, my - 4f, textPaint)
                     }
 
-                    // Live drag preview line
                     val st = startNormalized
                     val cur = dragCurrentNormalized
                     if (st != null && cur != null && st != cur) {
@@ -358,47 +418,87 @@ fun SketchTabScreen(
                     }
                 }
 
-                // Total perimeter pill
+                // Live Metrics Overlay Pill (Perimeter + Shoelace Floor Area)
                 if (sketchState.lines.isNotEmpty()) {
-                    val totalLen = sketchState.lines.sumOf { it.lengthMeters }
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f),
-                        border = BorderStroke(1.dp, wade.cyberBlue.copy(alpha = 0.4f)),
+                    Row(
                         modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(12.dp)
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .padding(10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "المجموع: ${String.format(Locale.US, "%.2f", totalLen)} m",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = wade.neonCyan,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
+                            border = BorderStroke(1.dp, wade.cyberBlue.copy(alpha = 0.4f))
+                        ) {
+                            Text(
+                                text = "المحيط: ${String.format(Locale.US, "%.2f", metrics.perimeterMeters)} m",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = wade.neonCyan,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                        if (metrics.floorAreaSqm > 0.01) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = wade.successGreen.copy(alpha = 0.18f),
+                                border = BorderStroke(1.dp, wade.successGreen.copy(alpha = 0.5f))
+                            ) {
+                                Text(
+                                    text = "الأرضية: ${String.format(Locale.US, "%.2f", metrics.floorAreaSqm)} m²",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = wade.successGreen,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
 
-        // Hint + Save to Project Row
+        // Smart CAD -> BOQ & Project Save Bar
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(18.dp),
             color = MaterialTheme.colorScheme.surfaceContainer,
             border = BorderStroke(1.dp, wade.glassBorder),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = if (startNormalized == null) {
-                        "اسحب بإصبعك لرسم ضلع مباشرة، أو انقر للبداية والنهاية (مع التقاط مغناطيسي للزوايا)."
-                    } else {
-                        "تم تحديد نقطة البداية (الأحمر) — انقر الآن لتحديد نهاية الضلع."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                if (sketchState.lines.isNotEmpty()) {
+                    Button(
+                        onClick = { showBoqGeneratorDialog = true },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = wade.successGreen,
+                            contentColor = Color(0xFF0B111E)
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                            .testTag("sketch_generate_boq_button")
+                    ) {
+                        Icon(Icons.Default.Calculate, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "توليد كميات الغرفة (جدران + أرضية + إزارة)",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                } else {
+                    Text(
+                        text = "اسحب بإصبعك لرسم أضلاع الغرفة (حتى أشكال L أو غير منتظمة) ثم اضغط «مقياس حقيقي» لتوليد الكميات تلقائياً.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -445,6 +545,7 @@ fun SketchTabScreen(
         }
     }
 
+    // Segment Length Input Dialog (with Arabic digits support)
     if (pendingSegment != null) {
         val (p1, p2) = pendingSegment!!
         AlertDialog(
@@ -469,7 +570,7 @@ fun SketchTabScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        val len = lengthInput.toDoubleOrNull()
+                        val len = parseArabicDecimal(lengthInput)
                         if (len != null && len > 0.0) {
                             onAddLine(SketchLine(p1.x, p1.y, p2.x, p2.y, len))
                             pendingSegment = null
@@ -483,5 +584,163 @@ fun SketchTabScreen(
                 TextButton(onClick = { pendingSegment = null }) { Text("إلغاء") }
             }
         )
+    }
+
+    // Smart CAD -> BOQ & Materials Package Generator Dialog
+    if (showBoqGeneratorDialog) {
+        val m = sketchState.computeMetrics()
+        AlertDialog(
+            onDismissRequest = { showBoqGeneratorDialog = false },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Default.Architecture, contentDescription = null, tint = wade.neonCyan)
+                    Text("التوأم الذكي للغرفة (CAD → BOQ)")
+                }
+            },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedTextField(
+                        value = sketchState.roomName,
+                        onValueChange = onSetRoomName,
+                        placeholder = { Text("اسم الغرفة (مثال: الصالة، مطبخ L)") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LaserInputField(
+                            value = sketchState.ceilingHeightInput,
+                            onValueChange = onSetHeight,
+                            placeholder = "الارتفاع H (m)",
+                            onSnipeClick = {
+                                val v = onSnipeLaser()
+                                if (v != null) onSetHeight(String.format(Locale.US, "%.2f", v))
+                            },
+                            modifier = Modifier.weight(1f),
+                            testTagPrefix = "cad_height"
+                        )
+                        LaserInputField(
+                            value = sketchState.openingsDeductInput,
+                            onValueChange = onSetOpeningsDeduct,
+                            placeholder = "فتحات (m²)",
+                            onSnipeClick = {},
+                            accentColor = wade.errorRed,
+                            modifier = Modifier.weight(1f),
+                            testTagPrefix = "cad_openings"
+                        )
+                    }
+
+                    // Derived Room Quantities Package
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, wade.cyberBlue.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            CadMetricRow("مساحة الأرضية / السقف", "${String.format(Locale.US, "%.2f", m.floorAreaSqm)} m²", wade.successGreen)
+                            CadMetricRow("مساحة الجدران الصافية", "${String.format(Locale.US, "%.2f", m.wallsNetSqm)} m²", wade.neonCyan)
+                            CadMetricRow("إجمالي الغرفة (جدران + سقف)", "${String.format(Locale.US, "%.2f", m.roomWithCeilingSqm)} m²", wade.cyberBlue)
+                            HorizontalDivider(color = wade.glassBorder)
+                            CadMetricRow("طول الإزارة / الكورنيش", "${String.format(Locale.US, "%.2f", m.skirtingMeters)} m", wade.dataYellow)
+                        }
+                    }
+
+                    Button(
+                        onClick = {
+                            val err = onTransferToFullHouse(true)
+                            if (err != null) onShowMessage(err)
+                            else {
+                                showBoqGeneratorDialog = false
+                                onShowMessage("تم ترحيل الغرفة (جدران + سقف) إلى الذرعة الشاملة")
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = wade.cyberBlue),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Straighten, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("ترحيل للذرعة (جدران + سقف)")
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            val err = onTransferToFullHouse(false)
+                            if (err != null) onShowMessage(err)
+                            else {
+                                showBoqGeneratorDialog = false
+                                onShowMessage("تم ترحيل الجدران فقط إلى الذرعة الشاملة")
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("ترحيل للذرعة (جدران فقط)")
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                if (m.floorAreaSqm <= 0.01) {
+                                    onShowMessage("ارسم 3 أضلاع على الأقل لحساب مساحة الأرضية")
+                                } else {
+                                    showBoqGeneratorDialog = false
+                                    onSendAreaToMaterials(
+                                        m.floorAreaSqm,
+                                        sketchState.roomName.ifBlank { "أرضية المخطط" },
+                                        MaterialCategory.TILE
+                                    )
+                                }
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.Inventory2, contentDescription = null, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("كاشي الأرضية", style = MaterialTheme.typography.labelSmall)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                if (m.wallsNetSqm <= 0.01) {
+                                    onShowMessage("أدخل الارتفاع لحساب الجدران")
+                                } else {
+                                    showBoqGeneratorDialog = false
+                                    onSendAreaToMaterials(
+                                        m.wallsNetSqm,
+                                        sketchState.roomName.ifBlank { "جدران المخطط" },
+                                        MaterialCategory.PAINT
+                                    )
+                                }
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.Inventory2, contentDescription = null, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("صبغ/مواد الجدران", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showBoqGeneratorDialog = false }) { Text("إغلاق") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun CadMetricRow(label: String, value: String, color: Color) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+        Text(value, style = DigitalTechnicalStyle, color = color)
     }
 }

@@ -273,21 +273,21 @@ fun ProjectDetailSheet(
                                 HorizontalDivider(color = wade.glassBorder)
 
                                 rooms.forEach { r ->
-                                    val desc = if (r.type != "جدار") {
-                                        "${r.type} (${r.length}×${r.width}) H:${r.height}"
-                                    } else {
-                                        "جدار (${r.length}×${r.width})"
-                                    }
-                                    val cnt = if (r.count > 1) " ×${r.count}" else ""
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(10.dp))
                                             .background(MaterialTheme.colorScheme.surfaceContainerLow)
                                             .padding(horizontal = 12.dp, vertical = 8.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text("$desc$cnt", style = MaterialTheme.typography.bodySmall)
+                                        Text(
+                                            r.displayName(),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Spacer(Modifier.width(8.dp))
                                         Text(
                                             "${String.format(Locale.US, "%.2f", r.area)} m²",
                                             style = DigitalTechnicalStyle,
@@ -339,6 +339,11 @@ fun ProjectDetailSheet(
                                 }
 
                                 if (project.totalCost > 0.0) {
+                                    val formattedCost = if (currency == "USD") {
+                                        String.format(Locale.US, "%,.2f", project.totalCost)
+                                    } else {
+                                        fmt.format(project.totalCost.toLong())
+                                    }
                                     Surface(
                                         shape = RoundedCornerShape(14.dp),
                                         color = wade.dataYellow.copy(alpha = 0.12f),
@@ -352,7 +357,7 @@ fun ProjectDetailSheet(
                                         ) {
                                             Text("الكلفة الإجمالية: ", style = MaterialTheme.typography.bodyMedium)
                                             Text(
-                                                "${fmt.format(project.totalCost.toLong())} $currency",
+                                                "$formattedCost $currency",
                                                 style = MaterialTheme.typography.titleLarge,
                                                 color = wade.dataYellow
                                             )
@@ -407,7 +412,8 @@ fun ProjectDetailSheet(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Column(modifier = Modifier.padding(10.dp)) {
-                                            Text(m.title, style = MaterialTheme.typography.labelMedium, color = wade.dataYellow)
+                                            val titleText = if (m.zoneLabel.isNotBlank()) "[${m.zoneLabel}] ${m.title}" else m.title
+                                            Text(titleText, style = MaterialTheme.typography.labelMedium, color = wade.dataYellow)
                                             Text(m.summary, style = MaterialTheme.typography.bodySmall)
                                         }
                                     }
@@ -481,7 +487,7 @@ fun ProjectDetailSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedButton(
-                        onClick = { PdfInvoiceGenerator.printOrSavePdf(context, project, currency) },
+                        onClick = { PdfInvoiceGenerator.printOrSavePdf(context, project, currency, notesList) },
                         shape = RoundedCornerShape(14.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp),
                         modifier = Modifier
@@ -494,7 +500,7 @@ fun ProjectDetailSheet(
                         Text("طباعة PDF", maxLines = 1)
                     }
                     OutlinedButton(
-                        onClick = { PdfInvoiceGenerator.sharePdfFile(context, project, currency) },
+                        onClick = { PdfInvoiceGenerator.sharePdfFile(context, project, currency, notesList) },
                         shape = RoundedCornerShape(14.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp),
                         modifier = Modifier

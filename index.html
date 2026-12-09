@@ -583,25 +583,32 @@
     </div>
   </section>
 
-  <!-- SKETCH TAB (CAD) -->
+  <!-- SKETCH TAB (AUTO-SCALED CAD -> BOQ ENGINE) -->
   <section id="tab_sketch" class="page-section hidden h-full flex flex-col gap-2.5">
-    <div class="flex justify-between items-center">
-      <div class="flex gap-2">
-        <button aria-label="تراجع" class="bg-surface-container-high text-on-surface w-11 h-11 rounded-xl border border-glass-border active:scale-90 transition" onclick="undoSketch()"><i class="fas fa-undo"></i></button>
-        <button aria-label="مسح الكل" class="bg-error-red/15 text-error-red w-11 h-11 rounded-xl border border-error-red/25 active:scale-90 transition" onclick="clearCanvas()"><i class="fas fa-trash"></i></button>
+    <div class="flex justify-between items-center gap-1.5">
+      <div class="flex gap-1.5">
+        <button aria-label="تراجع" class="bg-surface-container-high text-on-surface w-10 h-10 rounded-xl border border-glass-border active:scale-90 transition" onclick="undoSketch()"><i class="fas fa-undo"></i></button>
+        <button aria-label="مسح الكل" class="bg-error-red/15 text-error-red w-10 h-10 rounded-xl border border-error-red/25 active:scale-90 transition" onclick="clearCanvas()"><i class="fas fa-trash"></i></button>
+        <button class="text-data-yellow text-xs font-bold px-2.5 h-10 bg-data-yellow/15 rounded-xl border border-data-yellow/35 active:scale-95 transition whitespace-nowrap" onclick="autoScaleSketch()"><i class="fas fa-wand-magic-sparkles ml-1"></i>مقياس حقيقي</button>
       </div>
-      <div class="flex items-center gap-2">
-        <span id="sketchPerimeter" class="digital text-xs px-2.5 py-1.5 rounded-lg bg-surface-container-high text-neon-cyan border border-glass-border">0.00 m</span>
-        <button id="snapBtn" class="text-cyber-blue text-xs font-bold px-3 py-2.5 bg-cyber-blue/15 rounded-xl border border-cyber-blue/30 transition" onclick="toggleSnap()">تقييد 45°/90°</button>
+      <div class="flex items-center gap-1.5">
+        <button id="snapBtn" class="text-cyber-blue text-xs font-bold px-2.5 h-10 bg-cyber-blue/15 rounded-xl border border-cyber-blue/30 transition whitespace-nowrap" onclick="toggleSnap()">45°/90°</button>
       </div>
     </div>
 
-    <div id="sketchContainer" class="flex-1 min-h-[300px] relative glass rounded-2xl overflow-hidden border border-glass-border" style="touch-action:none;">
+    <div id="sketchContainer" class="flex-1 min-h-[290px] relative glass rounded-2xl overflow-hidden border border-glass-border" style="touch-action:none;">
       <canvas id="drawingCanvas" class="w-full h-full block"></canvas>
+      <div class="absolute top-2.5 right-2.5 left-2.5 flex justify-between pointer-events-none gap-2">
+        <span id="sketchPerimeter" class="digital text-[11px] px-2.5 py-1 rounded-lg bg-slate-900/85 text-neon-cyan border border-white/15">محيط: 0.00 m</span>
+        <span id="sketchFloorArea" class="hidden digital text-[11px] px-2.5 py-1 rounded-lg bg-slate-900/85 text-success-green border border-success-green/40">أرضية: 0.00 m²</span>
+      </div>
     </div>
 
     <div class="glass p-3 rounded-2xl space-y-2">
-      <p class="text-xs text-outline text-center">اسحب بإصبعك لرسم ضلع مباشرة (يلتقط الزوايا مغناطيسياً)</p>
+      <button id="cadBoqBtn" class="w-full py-2.5 rounded-xl bg-gradient-to-l from-success-green to-emerald-500 text-background font-extrabold text-xs shadow-lg active:scale-[0.99] transition flex items-center justify-center gap-2" onclick="openCadBoqModal()">
+        <i class="fas fa-calculator"></i>
+        <span>توليد كميات الغرفة (جدران + أرضية + إزارة)</span>
+      </button>
       <div class="flex gap-2">
         <select id="sketch_project_select" onchange="loadSelectedProjectSketch()" class="flex-1 bg-surface-container-high text-on-surface p-2.5 rounded-xl border border-glass-border text-sm outline-none"></select>
         <button class="btn-main !w-auto px-4 !py-2.5 text-sm" onclick="saveSketchToProject()"><i class="fas fa-save"></i> حفظ</button>
@@ -609,31 +616,35 @@
     </div>
   </section>
 
-  <!-- CAMERA TAB -->
+  <!-- CAMERA TAB (PHOTO-DIMENSION STUDIO) -->
   <section id="tab_cam" class="page-section hidden h-full flex flex-col gap-2.5">
     <select id="cam_project_select" class="w-full bg-surface-container-high text-on-surface p-2.5 rounded-xl border border-glass-border text-sm outline-none"></select>
     <div class="flex-1 min-h-[320px] bg-surface-container-lowest rounded-3xl relative overflow-hidden border border-glass-border">
       <video id="camVideo" autoplay muted playsinline class="absolute inset-0 w-full h-full object-cover"></video>
       <div id="camFallback" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center gap-3 bg-surface-container-lowest">
         <i class="fas fa-camera text-4xl text-cyber-blue"></i>
-        <p class="text-sm text-outline">اضغط لالتقاط صورة بكاميرا الهاتف وحفظها مباشرة في المشروع المختار.</p>
+        <p class="text-sm text-outline">التقط صورة للموقع أو اختر من المعرض لرسم أسهم القياس والأبعاد فوقها مباشرة.</p>
         <label class="btn-main !w-auto px-6 cursor-pointer">
           <i class="fas fa-camera"></i> فتح كاميرا الهاتف
           <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleCameraFileInput(this)"/>
         </label>
       </div>
-      <div class="absolute top-4 left-0 right-0 flex justify-center z-20 pointer-events-none">
-        <span class="text-xs font-bold bg-black/55 text-white px-4 py-1.5 rounded-full border border-white/15 backdrop-blur">الكاميرا الحية للموقع</span>
+      <div class="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between z-20">
+        <button id="camFlashBtn" aria-label="فلاش الكاميرا" class="w-11 h-11 rounded-full bg-black/55 text-white border border-white/25 flex items-center justify-center active:scale-90 transition" onclick="toggleCameraTorch()">
+          <i class="fas fa-bolt"></i>
+        </button>
+        <span class="text-xs font-bold bg-black/55 text-white px-3.5 py-1.5 rounded-full border border-white/15 backdrop-blur">ستوديو القياس فوق الصور</span>
+        <button aria-label="تبديل الكاميرا" class="w-11 h-11 rounded-full bg-black/55 text-white border border-white/25 flex items-center justify-center active:scale-90 transition" onclick="switchCameraFacing()">
+          <i class="fas fa-sync-alt"></i>
+        </button>
       </div>
-      <div class="absolute bottom-5 left-0 right-0 flex items-center justify-center gap-6 z-20">
-        <label aria-label="اختيار صورة" class="w-12 h-12 rounded-full bg-black/55 text-white border border-white/25 flex items-center justify-center cursor-pointer active:scale-90 transition">
+      <div class="absolute bottom-5 left-0 right-0 flex items-center justify-center gap-7 z-20">
+        <label aria-label="اختيار صورة للقياس" class="w-12 h-12 rounded-full bg-black/55 text-white border border-white/25 flex items-center justify-center cursor-pointer active:scale-90 transition">
           <i class="fas fa-images"></i>
           <input type="file" accept="image/*" class="hidden" onchange="handleCameraFileInput(this)"/>
         </label>
         <button aria-label="التقاط صورة" class="w-16 h-16 rounded-full border-4 border-white bg-white/25 active:scale-90 transition shadow-xl" onclick="snapPhoto()"></button>
-        <button aria-label="تبديل الكاميرا" class="w-12 h-12 rounded-full bg-black/55 text-white border border-white/25 flex items-center justify-center active:scale-90 transition" onclick="switchCameraFacing()">
-          <i class="fas fa-sync-alt"></i>
-        </button>
+        <div class="w-12 h-12"></div>
       </div>
     </div>
   </section>
@@ -665,8 +676,19 @@
 
     <div class="glass-panel border border-neon-cyan/25">
       <div id="fh_panel_indicator" class="absolute right-0 top-0 bottom-0 w-1 bg-neon-cyan"></div>
-      <div class="flex justify-between items-center mb-3">
+      <div class="flex justify-between items-center mb-2.5">
         <span id="fh_add_title" class="text-xs font-bold text-neon-cyan">قياسات الغرفة (مع السقف)</span>
+      </div>
+
+      <input id="fh_room_label" class="w-full mb-2 px-3 py-2 text-xs rounded-xl bg-surface-container-low border border-glass-border text-on-surface outline-none focus:border-neon-cyan" placeholder="اسم الغرفة / المكان (اختياري: صالة، مطبخ، واجهة...)"/>
+
+      <div id="fh_trade_chips" class="flex gap-1.5 overflow-x-auto pb-1 mb-2.5">
+        <button type="button" class="waste-chip active !flex-none !px-2.5 !py-1 !text-[11px]" data-trade="عام" onclick="setFHTrade('عام')">عام</button>
+        <button type="button" class="waste-chip !flex-none !px-2.5 !py-1 !text-[11px]" data-trade="لبخ" onclick="setFHTrade('لبخ')">لبخ</button>
+        <button type="button" class="waste-chip !flex-none !px-2.5 !py-1 !text-[11px]" data-trade="سيراميك" onclick="setFHTrade('سيراميك')">سيراميك</button>
+        <button type="button" class="waste-chip !flex-none !px-2.5 !py-1 !text-[11px]" data-trade="صبغ" onclick="setFHTrade('صبغ')">صبغ</button>
+        <button type="button" class="waste-chip !flex-none !px-2.5 !py-1 !text-[11px]" data-trade="بناء" onclick="setFHTrade('بناء')">بناء</button>
+        <button type="button" class="waste-chip !flex-none !px-2.5 !py-1 !text-[11px]" data-trade="جبس" onclick="setFHTrade('جبس')">جبس</button>
       </div>
 
       <div id="fh_h_wrapper" class="input-wrapper mb-2.5">
@@ -772,6 +794,8 @@
         <button id="btn_b12" class="flex-1 py-2 text-xs font-bold rounded-lg text-data-yellow border border-data-yellow" onclick="setBrickType(12)">جدار 12 سم</button>
         <button id="btn_b24" class="flex-1 py-2 text-xs font-bold rounded-lg bg-data-yellow text-background" onclick="setBrickType(24)">جدار 24 سم</button>
       </div>
+
+      <input id="matZoneLabel" class="w-full px-3 py-2.5 text-xs rounded-xl bg-surface-container-low border border-glass-border text-on-surface outline-none focus:border-data-yellow" placeholder="اسم المنطقة / الطابق (اختياري لحفظ أكثر من حساب لنفس المادة)"/>
 
       <div class="grid grid-cols-2 gap-2.5">
         <div class="input-wrapper"><div class="snipe-btn" onclick="fillLaserVal('matL')"><i class="fas fa-crosshairs"></i></div><input id="matL" inputmode="decimal" class="wade-input text-on-surface" placeholder="الطول (m)"/></div>
@@ -1077,6 +1101,7 @@
           <thead><tr><th>البيان</th><th>التفاصيل / الأبعاد</th><th>الكمية / المساحة</th></tr></thead>
           <tbody id="printBody"></tbody>
         </table>
+        <div id="printExtras" style="margin-top:18px;"></div>
         <div style="margin-top:32px; border-top:1px solid #000; padding-top:10px; display:flex; justify-content:space-between;">
           <p>التوقيع: ....................</p>
           <p style="font-weight:bold;">الإجمالي: <span id="printTotal">-</span></p>
@@ -1087,6 +1112,71 @@
     <div id="projFooterActions" class="p-3 border-t border-glass-border bg-surface-container flex gap-2 no-print shrink-0" style="padding-bottom: calc(12px + var(--safe-bottom));">
       <button class="flex-1 bg-surface-container-highest text-on-surface border border-glass-border py-3 rounded-xl font-bold text-sm" onclick="window.print()"><i class="fas fa-print ml-1"></i> حفظ PDF</button>
       <button id="waShareBtn" class="flex-1 bg-success-green text-background py-3 rounded-xl font-bold text-sm"><i class="fab fa-whatsapp ml-1"></i> إرسال التقرير</button>
+    </div>
+  </div>
+</div>
+
+<!-- CAD -> BOQ MODAL -->
+<div id="cadBoqModal" class="modal-overlay p-4">
+  <div class="glass bg-surface p-5 rounded-3xl w-full max-w-md border border-cyber-blue/40 space-y-3 max-h-[88vh] overflow-y-auto custom-scroll">
+    <div class="flex justify-between items-center border-b border-glass-border pb-2.5">
+      <h3 class="font-extrabold text-base text-success-green"><i class="fas fa-calculator ml-1"></i> توليد كميات الغرفة من المخطط</h3>
+      <button class="w-9 h-9 rounded-full bg-surface-container-high text-outline" onclick="closeModal('cadBoqModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <input id="cadRoomName" class="w-full px-3 py-2.5 text-sm rounded-xl bg-surface-container-low border border-glass-border text-on-surface outline-none" placeholder="اسم الغرفة (مثال: صالة استقبال)"/>
+    <div class="grid grid-cols-2 gap-2.5">
+      <div>
+        <label class="text-[11px] text-outline block mb-1">ارتفاع الجدران (m)</label>
+        <input id="cadHeight" inputmode="decimal" value="3.00" oninput="refreshCadBoqPreview()" class="w-full px-3 py-2 text-sm digital rounded-xl bg-surface-container-low border border-glass-border text-on-surface outline-none"/>
+      </div>
+      <div>
+        <label class="text-[11px] text-outline block mb-1">خصم فتحات (m²)</label>
+        <input id="cadOpenings" inputmode="decimal" value="0" oninput="refreshCadBoqPreview()" class="w-full px-3 py-2 text-sm digital rounded-xl bg-surface-container-low border border-glass-border text-error-red outline-none"/>
+      </div>
+    </div>
+    <div id="cadBoqSummary" class="bg-surface-container-low p-3.5 rounded-2xl border border-glass-border space-y-1.5 text-xs"></div>
+    <div class="space-y-2 pt-1">
+      <button class="btn-main !py-2.5 text-xs" onclick="transferCadToFullHouse(false)"><i class="fas fa-share-square ml-1"></i> ترحيل للذرعة (جدران فقط)</button>
+      <button class="w-full py-2.5 rounded-xl bg-success-green/15 text-success-green border border-success-green/35 font-bold text-xs" onclick="transferCadToFullHouse(true)">ترحيل للذرعة (جدران + سقف)</button>
+      <div class="grid grid-cols-2 gap-2">
+        <button class="py-2.5 rounded-xl bg-data-yellow/15 text-data-yellow border border-data-yellow/35 font-bold text-xs" onclick="sendCadAreaToMaterials('tile')">كاشي للأرضية</button>
+        <button class="py-2.5 rounded-xl bg-cyber-blue/15 text-cyber-blue border border-cyber-blue/35 font-bold text-xs" onclick="sendCadAreaToMaterials('paint')">صبغ للجدران</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FULLSCREEN PHOTO-DIMENSION STUDIO MODAL -->
+<div id="photoDimModal" class="modal-overlay p-0">
+  <div class="w-full h-full bg-[#070B14] flex flex-col">
+    <div class="px-3 py-2.5 bg-[#0F172A] border-b border-white/10 flex items-center justify-between" style="padding-top: calc(10px + var(--safe-top));">
+      <div class="flex items-center gap-2">
+        <button class="w-10 h-10 rounded-full bg-white/10 text-white" onclick="closePhotoDimEditor()"><i class="fas fa-times"></i></button>
+        <div>
+          <p class="font-bold text-sm text-white">ستوديو القياس فوق الصورة</p>
+          <p class="text-[11px] text-neon-cyan">اسحب بإصبعك لرسم سهم قياس</p>
+        </div>
+      </div>
+      <div class="flex gap-1.5">
+        <button class="w-10 h-10 rounded-xl bg-white/10 text-white" onclick="undoPhotoDim()"><i class="fas fa-undo"></i></button>
+        <button class="w-10 h-10 rounded-xl bg-error-red/20 text-error-red" onclick="clearPhotoDims()"><i class="fas fa-trash"></i></button>
+      </div>
+    </div>
+    <div id="photoDimStage" class="flex-1 relative overflow-hidden flex items-center justify-center" style="touch-action:none;">
+      <canvas id="photoDimCanvas" class="max-w-full max-h-full block"></canvas>
+    </div>
+    <div class="p-3 bg-[#0F172A] border-t border-white/10 space-y-2" style="padding-bottom: calc(12px + var(--safe-bottom));">
+      <div class="flex items-center justify-between gap-2">
+        <label class="flex items-center gap-2 text-xs text-white cursor-pointer">
+          <input id="photoStampCheck" type="checkbox" checked onchange="redrawPhotoDimCanvas()" class="w-4 h-4 accent-cyber-blue"/>
+          <span>ختم هندسي (مشروع + تاريخ)</span>
+        </label>
+        <button id="photoTransferWallBtn" class="hidden px-3 py-1.5 rounded-lg bg-neon-cyan/20 text-neon-cyan border border-neon-cyan/40 text-xs font-bold" onclick="transferPhotoWallToFH()">ترحيل للذرعة</button>
+      </div>
+      <div class="flex gap-2">
+        <input id="photoDimCaption" class="flex-1 px-3 py-2.5 text-sm rounded-xl bg-slate-900 border border-white/15 text-white outline-none" placeholder="وصف الصورة / الموقع (اختياري)"/>
+        <button class="px-5 py-2.5 rounded-xl bg-success-green text-background font-extrabold text-sm shrink-0" onclick="saveAnnotatedPhoto()"><i class="fas fa-save ml-1"></i> حفظ</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1340,7 +1430,7 @@ async function connectRealBluetooth() {
     for (const s of services) {
       const chars = await s.getCharacteristics();
       for (const c of chars) {
-        if (c.properties.notify) {
+        if (c.properties.notify || c.properties.indicate) {
           await c.startNotifications();
           c.addEventListener('characteristicvaluechanged', (ev) => {
             const dv = ev.target.value;
@@ -1364,6 +1454,7 @@ async function connectRealBluetooth() {
 function getSnipedLaserValue() {
   if (bleConnected && laserVal > 0) return laserVal;
   if (laserSimEnabled) {
+    if (laserVal > 0) return laserVal;
     const sim = Number((Math.random() * 4.5 + 1.8).toFixed(2));
     updateLaserDisplay(sim);
     return sim;
@@ -1401,8 +1492,34 @@ function setFHMode(m) {
     m === 'room' ? 'قياسات الغرفة (جدران + سقف)' : (m === 'room_noceil' ? 'قياسات الغرفة (جدران فقط بدون سقف)' : 'قياسات الجدار / القاطع');
 }
 
+let fhTrade = 'عام';
+function setFHTrade(t) {
+  fhTrade = t;
+  document.querySelectorAll('#fh_trade_chips button').forEach(b => {
+    b.classList.toggle('active', b.dataset.trade === t);
+  });
+}
+
+function formatRoomDisplay(r) {
+  const parts = [];
+  if (r.trade && r.trade !== 'عام') parts.push(`[${r.trade}]`);
+  if (r.label) parts.push(`${r.label} —`);
+  const base = r.type === 'جدار' ? `جدار (${r.l}×${r.w})` : (r.type && r.type.startsWith('مخطط') ? `${r.type} (محيط ${r.l}م)` : `${r.type} (${r.l}×${r.w}) H:${r.h}`);
+  parts.push(base);
+  if (r.count > 1) parts.push(`×${r.count}`);
+  return parts.join(' ');
+}
+
+function formatMoneyAmount(val) {
+  if (appSettings.currency === 'USD') {
+    return Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  return Math.round(Number(val || 0)).toLocaleString('en-US');
+}
+
 function addFHItem() {
   const multiplier = Math.max(1, Math.round(parseNum(document.getElementById('fh_multiplier').value) || 1));
+  const roomName = (document.getElementById('fh_room_label')?.value || '').trim();
   if (fhMode !== 'wall') {
     const h = parseNum(document.getElementById('fh_height').value);
     const l = parseNum(document.getElementById('fh_len').value);
@@ -1411,16 +1528,17 @@ function addFHItem() {
     const walls = 2 * (l + w) * h;
     const singleArea = fhMode === 'room' ? (walls + l * w) : walls;
     const label = fhMode === 'room' ? 'غرفة' : 'غرفة بدون سقف';
-    currentSessionLog.rooms.unshift({ type: label, l, w, h, count: multiplier, area: singleArea * multiplier });
+    currentSessionLog.rooms.unshift({ type: label, l, w, h, count: multiplier, area: singleArea * multiplier, label: roomName, trade: fhTrade });
     document.getElementById('fh_len').value = '';
     document.getElementById('fh_wid').value = '';
   } else {
     const l = parseNum(document.getElementById('fh_wall_len').value);
     const w = parseNum(document.getElementById('fh_wall_width').value);
     if (l <= 0 || w <= 0) return showToast('يرجى إدخال الطول والعرض للجدار');
-    currentSessionLog.rooms.unshift({ type: 'جدار', l, w, h: 0, count: multiplier, area: l * w * multiplier });
+    currentSessionLog.rooms.unshift({ type: 'جدار', l, w, h: 0, count: multiplier, area: l * w * multiplier, label: roomName, trade: fhTrade });
     document.getElementById('fh_wall_len').value = '';
   }
+  if (document.getElementById('fh_room_label')) document.getElementById('fh_room_label').value = '';
   document.getElementById('fh_multiplier').value = '1';
   playTone(880, 0.06);
   renderFHLogAndTotals();
@@ -1470,18 +1588,18 @@ function renderFHLogAndTotals() {
   const log = document.getElementById('houseListLog');
   log.innerHTML = '';
   currentSessionLog.rooms.forEach((r, idx) => {
-    const desc = r.type === 'جدار' ? `جدار ${r.l}×${r.w}` : `${r.type} ${r.l}×${r.w}`;
+    const desc = formatRoomDisplay(r);
     log.insertAdjacentHTML('beforeend',
       `<div class="flex justify-between items-center text-neon-cyan bg-surface-container-low px-2.5 py-1.5 rounded-lg border border-glass-border text-xs">
-        <span>${desc}${r.count > 1 ? ` (×${r.count})` : ''}</span>
-        <div class="flex items-center gap-2"><span class="digital">+${r.area.toFixed(2)}</span><button onclick="removeFHRoom(${idx})" class="text-error-red px-1"><i class="fas fa-times"></i></button></div>
+        <span class="truncate ml-2">${escapeHtml(desc)}</span>
+        <div class="flex items-center gap-2 shrink-0"><span class="digital">+${Number(r.area).toFixed(2)}</span><button onclick="removeFHRoom(${idx})" class="text-error-red px-1"><i class="fas fa-times"></i></button></div>
       </div>`);
   });
   currentSessionLog.openings.forEach((o, idx) => {
     log.insertAdjacentHTML('beforeend',
       `<div class="flex justify-between items-center text-error-red bg-error-red/10 px-2.5 py-1.5 rounded-lg border border-error-red/20 text-xs">
         <span>فتحة ${o.w}×${o.h}${o.count > 1 ? ` (×${o.count})` : ''}</span>
-        <div class="flex items-center gap-2"><span class="digital">-${o.area.toFixed(2)}</span><button onclick="removeFHOpening(${idx})" class="text-error-red px-1"><i class="fas fa-times"></i></button></div>
+        <div class="flex items-center gap-2"><span class="digital">-${Number(o.area).toFixed(2)}</span><button onclick="removeFHOpening(${idx})" class="text-error-red px-1"><i class="fas fa-times"></i></button></div>
       </div>`);
   });
 }
@@ -1489,7 +1607,7 @@ function renderFHLogAndTotals() {
 function calcFHTotalCost() {
   const net = parseNum(document.getElementById('fh_net_total').textContent);
   const price = parseNum(document.getElementById('fh_price').value);
-  document.getElementById('fh_total_cost').textContent = Math.round(net * price).toLocaleString('en-US');
+  document.getElementById('fh_total_cost').textContent = formatMoneyAmount(net * price);
 }
 
 function updateFHDeduction(t) { deduction_mode = t; renderFHLogAndTotals(); }
@@ -1884,9 +2002,11 @@ function transferQuickWallsToFH() {
   const h = parseNum(document.getElementById('wa_height').value);
   const totalLen = wa_L.reduce((a, b) => a + b, 0);
   if (h <= 0 || totalLen <= 0) return showToast('أدخل الارتفاع وطول جدار واحد على الأقل');
-  currentSessionLog.rooms.unshift({ type: 'جدار', l: Number(totalLen.toFixed(2)), w: h, h: 0, count: 1, area: totalLen * h });
+  currentSessionLog.rooms.unshift({ type: 'جدار', l: Number(totalLen.toFixed(2)), w: h, h: 0, count: 1, area: totalLen * h, label: `جدران سريعة (${wa_L.length})`, trade: fhTrade });
+  wa_L = [];
+  renderQuickWalls();
   renderFHLogAndTotals();
-  showToast('تم ترحيل المساحة إلى الذرعة الشاملة');
+  showToast('تم ترحيل المساحة وتفريغ القائمة السريعة');
 }
 
 // ==================== PROJECTS & VIEWER ====================
@@ -1978,6 +2098,10 @@ function saveToProject(tool) {
   if (!p) return;
 
   if (tool === 'full_house') {
+    if (p.measurements?.details?.rooms?.length > 0) {
+      const ok = confirm(`يحتوي مشروع "${p.name}" على ذرعة محفوظة مسبقاً (${Number(p.measurements.net || 0).toFixed(2)} m²). هل تريد استبدالها بالذرعة الحالية؟`);
+      if (!ok) return;
+    }
     p.measurements = {
       net: parseNum(document.getElementById('fh_net_total').textContent),
       details: JSON.parse(JSON.stringify(currentSessionLog))
@@ -1997,7 +2121,11 @@ function saveToProject(tool) {
       return showToast('يرجى التأكيد على أن الحساب تخميني تقريبي قبل الحفظ');
     }
     if (!p.materials) p.materials = {};
-    p.materials[curMat] = JSON.parse(raw);
+    const parsedMat = JSON.parse(raw);
+    const zoneLabel = (document.getElementById('matZoneLabel')?.value || '').trim();
+    if (zoneLabel) parsedMat.zoneLabel = zoneLabel;
+    const matKey = zoneLabel ? `${curMat}_${zoneLabel.slice(0, 24).replace(/\s+/g, '_')}` : curMat;
+    p.materials[matKey] = parsedMat;
   }
   saveProjectsStorage();
   renderProjects();
@@ -2043,11 +2171,10 @@ function viewProject(id) {
     let html = `<div class="glass p-4 rounded-2xl border border-glass-border space-y-2"><h4 class="font-bold text-neon-cyan border-b border-glass-border pb-2"><i class="fas fa-ruler-combined ml-1"></i> تفاصيل الذرعة</h4>`;
     pb.innerHTML += `<tr><td colspan="3" style="background:#e2e8f0;font-weight:bold;text-align:center;">أعمال الذرعة والقياسات</td></tr>`;
     p.measurements.details.rooms.forEach((r, i) => {
-      const desc = r.type === 'جدار' ? `جدار (${r.l}×${r.w})` : `${r.type} (${r.l}×${r.w}) H:${r.h}`;
-      const cnt = r.count > 1 ? ` ×${r.count}` : '';
-      html += `<div class="flex justify-between items-center text-xs bg-surface-container-low p-2 rounded-lg border border-glass-border"><span class="text-on-surface">${escapeHtml(desc + cnt)}</span><span class="digital text-neon-cyan">${Number(r.area).toFixed(2)} m²</span></div>`;
-      pb.innerHTML += `<tr><td>${escapeHtml(r.type)} ${i + 1}</td><td dir="ltr">${escapeHtml(desc + cnt)}</td><td>${Number(r.area).toFixed(2)} m²</td></tr>`;
-      waText += `▫️ ${desc}${cnt} = ${Number(r.area).toFixed(2)} m²\n`;
+      const desc = formatRoomDisplay(r);
+      html += `<div class="flex justify-between items-center text-xs bg-surface-container-low p-2 rounded-lg border border-glass-border"><span class="text-on-surface">${escapeHtml(desc)}</span><span class="digital text-neon-cyan">${Number(r.area).toFixed(2)} m²</span></div>`;
+      pb.innerHTML += `<tr><td>${escapeHtml(r.label || r.type)} ${i + 1}</td><td>${escapeHtml(desc)}</td><td>${Number(r.area).toFixed(2)} m²</td></tr>`;
+      waText += `▫️ ${desc} = ${Number(r.area).toFixed(2)} m²\n`;
     });
     if (p.measurements.details.openings?.length > 0) {
       p.measurements.details.openings.forEach(o => {
@@ -2076,12 +2203,13 @@ function viewProject(id) {
       let title = '', txt = '';
       if (v.type === 'paint') { title = 'صبغ (تقديري)'; txt = `~${v.gal} غالون${v.liters ? ` (${v.liters} لتر)` : ''}`; }
       else if (v.type === 'brick') { title = `طابوق ${v.brickType || 24} سم (تقديري)`; txt = `~${v.count} طابوقة | أسمنت: ~${v.cem} كيس | رمل: ~${v.sand} m³`; }
-      else if (v.type === 'conc' || k === 'concrete') { title = `خرسانة صب ${v.mix ? `(${v.mix}) ` : ''}(تقديري)`; txt = `~${v.vol} m³ | أسمنت: ~${v.cem} كيس | رمل: ~${v.sand} m³ | حصى: ~${v.grav} m³`; }
+      else if (v.type === 'conc' || k.startsWith('conc')) { title = `خرسانة صب ${v.mix ? `(${v.mix}) ` : ''}(تقديري)`; txt = `~${v.vol} m³ | أسمنت: ~${v.cem} كيس | رمل: ~${v.sand} m³ | حصى: ~${v.grav} m³`; }
       else if (v.type === 'gypsum') { title = 'سقوف ثانوية (تقديري)'; txt = `~${v.tiles} بلاطة | Main T: ~${v.mainT}`; }
       else if (v.type === 'block') { title = 'بلوك بناء (تقديري)'; txt = `~${v.count} بلوكة | أسمنت: ~${v.cem} كيس${v.sand ? ` | رمل: ~${v.sand} m³` : ''}`; }
       else { title = 'كاشي / سيراميك (تقديري)'; txt = `~${v.pcs || v.count} قطعة${v.adhesive ? ` | لاصق: ~${v.adhesive} كيس` : ''}`; }
-      mHtml += `<div class="bg-surface-container-low p-2.5 rounded-lg text-xs border border-glass-border"><b class="text-data-yellow">${title}:</b> <span class="text-on-surface">${escapeHtml(txt)}</span></div>`;
-      pb.innerHTML += `<tr><td>${title}</td><td colspan="2">${escapeHtml(txt)}</td></tr>`;
+      if (v.zoneLabel) title = `[${v.zoneLabel}] ${title}`;
+      mHtml += `<div class="bg-surface-container-low p-2.5 rounded-lg text-xs border border-glass-border"><b class="text-data-yellow">${escapeHtml(title)}:</b> <span class="text-on-surface">${escapeHtml(txt)}</span></div>`;
+      pb.innerHTML += `<tr><td>${escapeHtml(title)}</td><td colspan="2">${escapeHtml(txt)}</td></tr>`;
       waText += `🔸 ${title}: ${txt}\n`;
     }
     mHtml += `<div class="text-[11px] text-data-yellow bg-data-yellow/10 p-2.5 rounded-xl border border-data-yellow/30 leading-relaxed"><i class="fas fa-triangle-exclamation ml-1"></i>${MAT_DISCLAIMER_SHORT}</div>`;
@@ -2090,11 +2218,32 @@ function viewProject(id) {
     vc.innerHTML += mHtml + `</div>`;
   }
 
+  // Embed Saved Sketch + Annotated Site Photos + Text Notes in Print Invoice
+  const pe = document.getElementById('printExtras');
+  if (pe) {
+    let extraHtml = '';
+    if (p.sketch?.length > 0) {
+      const sketchUrl = renderSketchLinesToDataUrl(p.sketch);
+      if (sketchUrl) {
+        extraHtml += `<div style="margin-top:16px; page-break-inside:avoid;"><h3 style="font-size:13pt; font-weight:bold; margin-bottom:6px; border-bottom:1px solid #cbd5e1; padding-bottom:4px;">المخطط الهندسي المحفوظ (${p.sketch.length} أضلاع)</h3><img src="${sketchUrl}" style="width:100%; max-height:220px; object-fit:contain; border:1px solid #94a3b8; border-radius:6px;"/></div>`;
+      }
+    }
+    const textNotes = (p.chat || []).filter(m => m.type === 'text' && m.content);
+    if (textNotes.length > 0) {
+      extraHtml += `<div style="margin-top:14px;"><h3 style="font-size:13pt; font-weight:bold; margin-bottom:6px; border-bottom:1px solid #cbd5e1; padding-bottom:4px;">ملاحظات الموقع</h3><ul style="margin:0; padding-right:18px; font-size:11pt;">${textNotes.map(n => `<li>${escapeHtml(n.content)}</li>`).join('')}</ul></div>`;
+    }
+    const photoNotes = (p.chat || []).filter(m => m.type === 'image' && m.content).slice(0, 4);
+    if (photoNotes.length > 0) {
+      extraHtml += `<div style="margin-top:14px;"><h3 style="font-size:13pt; font-weight:bold; margin-bottom:8px; border-bottom:1px solid #cbd5e1; padding-bottom:4px;">صور وتوثيق الموقع (${photoNotes.length})</h3><div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">${photoNotes.map(n => `<div style="border:1px solid #cbd5e1; border-radius:6px; overflow:hidden; page-break-inside:avoid;"><img src="${n.content}" style="width:100%; height:150px; object-fit:contain; background:#0f172a;"/>${n.caption ? `<div style="padding:4px 6px; font-size:9.5pt; color:#334155;">${escapeHtml(n.caption)}</div>` : ''}</div>`).join('')}</div></div>`;
+    }
+    pe.innerHTML = extraHtml;
+  }
+
   if (!vc.innerHTML) {
     vc.innerHTML = `<div class="glass p-6 rounded-2xl text-center text-sm text-outline">لا توجد قياسات أو مواد محفوظة لهذا المشروع بعد.</div>`;
   }
 
-  document.getElementById('printTotal').textContent = grandTotal > 0 ? `${grandTotal.toLocaleString('en-US')} ${appSettings.currency}` : '-';
+  document.getElementById('printTotal').textContent = grandTotal > 0 ? `${formatMoneyAmount(grandTotal)} ${appSettings.currency}` : '-';
   renderChat(p.chat);
 
   document.getElementById('waShareBtn').onclick = () => {
@@ -2321,14 +2470,94 @@ function onSketchUp() {
   redrawSketch();
 }
 
+function computeSketchMetrics(lines, height, openings) {
+  if (!lines || lines.length === 0) return { perimeter: 0, floorArea: 0, wallsGross: 0, wallsNet: 0, roomWithCeiling: 0, skirting: 0 };
+  const perimeter = lines.reduce((s, l) => s + parseNum(l.len), 0);
+  const h = Math.max(0, parseNum(height) || 3.0);
+  const op = Math.max(0, parseNum(openings) || 0);
+  const wallsGross = perimeter * h;
+  const wallsNet = Math.max(0, wallsGross - op);
+  const pts = [{ x: 0, y: 0 }];
+  let cx = 0, cy = 0;
+  for (const l of lines) {
+    const ang = Math.atan2(l.y2 - l.y1, l.x2 - l.x1);
+    const len = parseNum(l.len);
+    cx += Math.cos(ang) * len;
+    cy += Math.sin(ang) * len;
+    pts.push({ x: cx, y: cy });
+  }
+  let area2 = 0;
+  if (lines.length >= 3) {
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      area2 += (a.x * b.y - b.x * a.y);
+    }
+  }
+  const floorArea = lines.length >= 3 ? Math.abs(area2) / 2.0 : 0;
+  return { perimeter, floorArea, wallsGross, wallsNet, roomWithCeiling: wallsNet + floorArea, skirting: perimeter };
+}
+
+function autoScaleSketch() {
+  const lines = sketchState.lines;
+  if (lines.length === 0 || !canvas) return showToast('ارسم ضلعاً واحداً على الأقل أولاً');
+  const rawSegs = [];
+  let cx = 0, cy = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    const ang = Math.atan2(l.y2 - l.y1, l.x2 - l.x1);
+    const len = Math.max(0.05, parseNum(l.len));
+    let sx = 0, sy = 0;
+    if (i > 0) {
+      const prev = lines[i - 1];
+      const conn = Math.hypot(l.x1 - prev.x2, l.y1 - prev.y2) < 28;
+      sx = conn ? cx : cx + (l.x1 - prev.x2) / 40;
+      sy = conn ? cy : cy + (l.y1 - prev.y2) / 40;
+    }
+    const ex = sx + Math.cos(ang) * len;
+    const ey = sy + Math.sin(ang) * len;
+    rawSegs.push({ sx, sy, ex, ey });
+    cx = ex; cy = ey;
+  }
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  rawSegs.forEach(s => {
+    minX = Math.min(minX, s.sx, s.ex); maxX = Math.max(maxX, s.sx, s.ex);
+    minY = Math.min(minY, s.sy, s.ey); maxY = Math.max(maxY, s.sy, s.ey);
+  });
+  const spanX = Math.max(0.1, maxX - minX);
+  const spanY = Math.max(0.1, maxY - minY);
+  const pad = 34;
+  const scale = Math.min((canvas.width - pad * 2) / spanX, (canvas.height - pad * 2) / spanY);
+  const offX = (canvas.width - spanX * scale) / 2;
+  const offY = (canvas.height - spanY * scale) / 2;
+  sketchState.lines = lines.map((orig, i) => ({
+    x1: offX + (rawSegs[i].sx - minX) * scale,
+    y1: offY + (rawSegs[i].sy - minY) * scale,
+    x2: offX + (rawSegs[i].ex - minX) * scale,
+    y2: offY + (rawSegs[i].ey - minY) * scale,
+    len: orig.len
+  }));
+  redrawSketch();
+  showToast('تم إعادة ضبط المخطط بمقياس هندسي حقيقي');
+}
+
 function redrawSketch() {
   if (!ctx) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  // Blueprint grid
   ctx.strokeStyle = 'rgba(59,130,246,0.12)';
   ctx.lineWidth = 1;
   for (let x = 0; x < canvas.width; x += 24) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
   for (let y = 0; y < canvas.height; y += 24) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+
+  if (sketchState.lines.length >= 3) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(6, 182, 212, 0.13)';
+    ctx.beginPath();
+    ctx.moveTo(sketchState.lines[0].x1, sketchState.lines[0].y1);
+    sketchState.lines.forEach(l => ctx.lineTo(l.x2, l.y2));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
 
   sketchState.lines.forEach(l => {
     ctx.strokeStyle = '#3b82f6';
@@ -2345,7 +2574,7 @@ function redrawSketch() {
     const tw = ctx.measureText(lbl).width;
     ctx.fillStyle = 'rgba(15,23,42,0.88)';
     ctx.fillRect(mx - tw / 2 - 6, my - 13, tw + 12, 18);
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#fde047';
     ctx.textAlign = 'center';
     ctx.fillText(lbl, mx, my);
   });
@@ -2362,8 +2591,111 @@ function redrawSketch() {
     ctx.restore();
   }
 
-  const total = sketchState.lines.reduce((s, l) => s + parseNum(l.len), 0);
-  document.getElementById('sketchPerimeter').textContent = total.toFixed(2) + ' m';
+  const m = computeSketchMetrics(sketchState.lines, document.getElementById('cadHeight')?.value || 3, 0);
+  document.getElementById('sketchPerimeter').textContent = `محيط: ${m.perimeter.toFixed(2)} m`;
+  const floorBadge = document.getElementById('sketchFloorArea');
+  if (floorBadge) {
+    if (m.floorArea > 0.05) {
+      floorBadge.textContent = `أرضية: ${m.floorArea.toFixed(2)} m²`;
+      floorBadge.classList.remove('hidden');
+    } else {
+      floorBadge.classList.add('hidden');
+    }
+  }
+}
+
+function renderSketchLinesToDataUrl(lines) {
+  if (!lines || lines.length === 0) return '';
+  const c = document.createElement('canvas');
+  c.width = 640; c.height = 280;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f8fafc';
+  g.fillRect(0, 0, c.width, c.height);
+  g.strokeStyle = '#e2e8f0';
+  g.lineWidth = 1;
+  for (let x = 24; x < c.width; x += 24) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, c.height); g.stroke(); }
+  for (let y = 24; y < c.height; y += 24) { g.beginPath(); g.moveTo(0, y); g.lineTo(c.width, y); g.stroke(); }
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  lines.forEach(l => {
+    minX = Math.min(minX, l.x1, l.x2); maxX = Math.max(maxX, l.x1, l.x2);
+    minY = Math.min(minY, l.y1, l.y2); maxY = Math.max(maxY, l.y1, l.y2);
+  });
+  const spanX = Math.max(1, maxX - minX), spanY = Math.max(1, maxY - minY);
+  const pad = 28;
+  const sc = Math.min((c.width - pad * 2) / spanX, (c.height - pad * 2) / spanY);
+  const ox = (c.width - spanX * sc) / 2, oy = (c.height - spanY * sc) / 2;
+  g.strokeStyle = '#1d4ed8'; g.lineWidth = 3; g.lineCap = 'round';
+  lines.forEach(l => {
+    const x1 = ox + (l.x1 - minX) * sc, y1 = oy + (l.y1 - minY) * sc;
+    const x2 = ox + (l.x2 - minX) * sc, y2 = oy + (l.y2 - minY) * sc;
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    if (parseNum(l.len) > 0) {
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      const txt = Number(l.len).toFixed(2) + 'm';
+      g.font = 'bold 12px monospace';
+      const tw = g.measureText(txt).width;
+      g.fillStyle = '#fef08a';
+      g.fillRect(mx - tw / 2 - 4, my - 11, tw + 8, 15);
+      g.fillStyle = '#0f172a';
+      g.textAlign = 'center';
+      g.fillText(txt, mx, my);
+    }
+  });
+  return c.toDataURL('image/png');
+}
+
+function openCadBoqModal() {
+  if (sketchState.lines.length === 0) return showToast('ارسم ضلعاً واحداً على الأقل أولاً');
+  refreshCadBoqPreview();
+  document.getElementById('cadBoqModal').style.display = 'flex';
+}
+
+function refreshCadBoqPreview() {
+  const m = computeSketchMetrics(sketchState.lines, document.getElementById('cadHeight').value, document.getElementById('cadOpenings').value);
+  document.getElementById('cadBoqSummary').innerHTML = `
+    <div class="flex justify-between py-1"><span class="text-outline">محيط الجدران / الإزارة (Skirting):</span><b class="digital text-neon-cyan">${m.perimeter.toFixed(2)} m</b></div>
+    <div class="flex justify-between py-1 border-t border-glass-border"><span class="text-outline">مساحة الأرضية / السقف (Shoelace):</span><b class="digital text-success-green">${m.floorArea.toFixed(2)} m²</b></div>
+    <div class="flex justify-between py-1 border-t border-glass-border"><span class="text-outline">صافي مساحة الجدران:</span><b class="digital text-cyber-blue">${m.wallsNet.toFixed(2)} m²</b></div>
+    <div class="flex justify-between py-1 border-t border-glass-border"><span class="text-outline">إجمالي الجدران + السقف:</span><b class="digital text-data-yellow">${m.roomWithCeiling.toFixed(2)} m²</b></div>
+  `;
+}
+
+function transferCadToFullHouse(includeCeiling) {
+  const h = parseNum(document.getElementById('cadHeight').value);
+  const op = parseNum(document.getElementById('cadOpenings').value);
+  const m = computeSketchMetrics(sketchState.lines, h, op);
+  const area = includeCeiling && m.floorArea > 0 ? m.roomWithCeiling : m.wallsNet;
+  if (area <= 0) return showToast('المساحة المحسوبة تساوي صفراً');
+  const roomName = (document.getElementById('cadRoomName').value || '').trim() || `مخطط (${sketchState.lines.length} أضلاع)`;
+  currentSessionLog.rooms.unshift({
+    type: includeCeiling ? 'مخطط غرفة+سقف' : 'مخطط جدران',
+    l: Number(m.perimeter.toFixed(2)),
+    w: Number(m.floorArea.toFixed(2)),
+    h,
+    count: 1,
+    area,
+    label: roomName,
+    trade: fhTrade
+  });
+  renderFHLogAndTotals();
+  closeModal('cadBoqModal');
+  openTool('full_house');
+  showToast('تم ترحيل كميات المخطط إلى الذرعة الشاملة');
+}
+
+function sendCadAreaToMaterials(matType) {
+  const m = computeSketchMetrics(sketchState.lines, document.getElementById('cadHeight').value, document.getElementById('cadOpenings').value);
+  const area = matType === 'tile' ? (m.floorArea > 0 ? m.floorArea : m.wallsNet) : m.wallsNet;
+  if (area <= 0) return showToast('ارسم شكلاً مغلقاً أو أدخل ارتفاع الجدران');
+  const zone = (document.getElementById('cadRoomName').value || '').trim();
+  closeModal('cadBoqModal');
+  openTool('materials');
+  switchMatTab(matType);
+  if (document.getElementById('matZoneLabel')) document.getElementById('matZoneLabel').value = zone;
+  document.getElementById('matL').value = area.toFixed(2);
+  document.getElementById('matH').value = '1.00';
+  calcMaterials();
+  showToast('تم تحويل مساحة المخطط إلى مخمن المواد');
 }
 
 function undoSketch() { sketchState.lines.pop(); redrawSketch(); }
@@ -2371,7 +2703,7 @@ function clearCanvas() { sketchState.lines = []; redrawSketch(); }
 function toggleSnap() {
   sketchState.snap = !sketchState.snap;
   const b = document.getElementById('snapBtn');
-  b.textContent = sketchState.snap ? 'تقييد 45°/90°' : 'رسم حر';
+  b.textContent = sketchState.snap ? '45°/90°' : 'حر';
   b.style.opacity = sketchState.snap ? '1' : '0.6';
 }
 function saveSketchToProject() {
@@ -2393,12 +2725,15 @@ function loadSelectedProjectSketch() {
   }
 }
 
-// ==================== CAMERA ====================
+// ==================== CAMERA & PHOTO-DIMENSION STUDIO ====================
 let activeStream = null;
 let camFacing = 'environment';
+let camTorchOn = false;
 
 async function startCamera() {
   stopCamera();
+  camTorchOn = false;
+  updateFlashBtnUI();
   const v = document.getElementById('camVideo');
   const fb = document.getElementById('camFallback');
   if (!navigator.mediaDevices?.getUserMedia) {
@@ -2422,9 +2757,188 @@ function stopCamera() {
   }
 }
 
+function updateFlashBtnUI() {
+  const b = document.getElementById('camFlashBtn');
+  if (!b) return;
+  b.style.background = camTorchOn ? 'rgba(250,204,21,0.9)' : 'rgba(0,0,0,0.55)';
+  b.style.color = camTorchOn ? '#000' : '#fff';
+}
+
+async function toggleCameraTorch() {
+  if (!activeStream) return showToast('الكاميرا غير نشطة');
+  const track = activeStream.getVideoTracks()[0];
+  if (!track || !track.applyConstraints) return showToast('الفلاش غير مدعوم في هذا المتصفح');
+  try {
+    camTorchOn = !camTorchOn;
+    await track.applyConstraints({ advanced: [{ torch: camTorchOn }] });
+    updateFlashBtnUI();
+  } catch {
+    camTorchOn = false;
+    updateFlashBtnUI();
+    showToast('الفلاش غير متاح على هذا المتصفح/العدسة');
+  }
+}
+
 function switchCameraFacing() {
   camFacing = camFacing === 'environment' ? 'user' : 'environment';
   startCamera();
+}
+
+// Photo-Dimension Studio state
+let pdState = { img: null, projectId: null, dims: [], dragging: false, start: null, cur: null };
+
+function openPhotoDimEditorWithImage(imgEl, projectId) {
+  pdState = { img: imgEl, projectId, dims: [], dragging: false, start: null, cur: null };
+  document.getElementById('photoDimCaption').value = '';
+  document.getElementById('photoStampCheck').checked = true;
+  document.getElementById('photoTransferWallBtn').classList.add('hidden');
+  document.getElementById('photoDimModal').style.display = 'flex';
+
+  requestAnimationFrame(() => {
+    const stage = document.getElementById('photoDimStage');
+    const c = document.getElementById('photoDimCanvas');
+    const maxW = stage.clientWidth || window.innerWidth;
+    const maxH = stage.clientHeight || (window.innerHeight - 180);
+    const ratio = Math.min(maxW / imgEl.width, maxH / imgEl.height);
+    c.width = Math.max(200, Math.round(imgEl.width * ratio));
+    c.height = Math.max(200, Math.round(imgEl.height * ratio));
+    c.onpointerdown = (e) => {
+      c.setPointerCapture(e.pointerId);
+      const r = c.getBoundingClientRect();
+      pdState.start = { x: e.clientX - r.left, y: e.clientY - r.top };
+      pdState.cur = pdState.start;
+      pdState.dragging = true;
+      redrawPhotoDimCanvas();
+    };
+    c.onpointermove = (e) => {
+      if (!pdState.dragging) return;
+      const r = c.getBoundingClientRect();
+      pdState.cur = { x: e.clientX - r.left, y: e.clientY - r.top };
+      redrawPhotoDimCanvas();
+    };
+    c.onpointerup = () => {
+      if (!pdState.dragging) return;
+      pdState.dragging = false;
+      const s = pdState.start, cur = pdState.cur;
+      pdState.start = null; pdState.cur = null;
+      if (s && cur && Math.hypot(cur.x - s.x, cur.y - s.y) > 22) {
+        const def = laserVal > 0 ? laserVal.toFixed(2) : '';
+        const rawM = prompt('أدخل قياس السهم بالمتر:', def);
+        const meters = parseNum(rawM);
+        if (meters > 0) {
+          const lbl = prompt('تسمية البُعد (اختياري: عرض، ارتفاع، شباك):', '') || '';
+          pdState.dims.push({ x1: s.x / c.width, y1: s.y / c.height, x2: cur.x / c.width, y2: cur.y / c.height, meters, label: lbl.trim() });
+          document.getElementById('photoTransferWallBtn').classList.toggle('hidden', pdState.dims.length < 2);
+        }
+      }
+      redrawPhotoDimCanvas();
+    };
+    redrawPhotoDimCanvas();
+  });
+}
+
+function drawArrowLineOnCtx(g, x1, y1, x2, y2, color, sw, arrowLen) {
+  g.strokeStyle = 'rgba(0,0,0,0.75)'; g.lineWidth = sw + 3; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+  g.strokeStyle = color; g.lineWidth = sw;
+  g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  const wAng = Math.PI / 6.5;
+  const drawHead = (tx, ty, a) => {
+    const ax = tx + arrowLen * Math.cos(a + wAng), ay = ty + arrowLen * Math.sin(a + wAng);
+    const bx = tx + arrowLen * Math.cos(a - wAng), by = ty + arrowLen * Math.sin(a - wAng);
+    g.strokeStyle = color; g.lineWidth = sw;
+    g.beginPath(); g.moveTo(tx, ty); g.lineTo(ax, ay); g.moveTo(tx, ty); g.lineTo(bx, by); g.stroke();
+  };
+  drawHead(x1, y1, ang);
+  drawHead(x2, y2, ang + Math.PI);
+}
+
+function renderPhotoDimToContext(g, w, h, includeStamp) {
+  if (!pdState.img) return;
+  g.drawImage(pdState.img, 0, 0, w, h);
+  const sf = Math.max(0.75, Math.min(1.6, Math.min(w, h) / 480));
+  pdState.dims.forEach(d => {
+    const x1 = d.x1 * w, y1 = d.y1 * h, x2 = d.x2 * w, y2 = d.y2 * h;
+    drawArrowLineOnCtx(g, x1, y1, x2, y2, '#38bdf8', 3 * sf, 12 * sf);
+    const txt = (d.label ? d.label + ': ' : '') + d.meters.toFixed(2) + ' m';
+    g.font = `bold ${Math.round(14 * sf)}px Tajawal, sans-serif`;
+    const tw = g.measureText(txt).width;
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    const padX = 8 * sf, bh = 22 * sf;
+    g.fillStyle = 'rgba(9,14,26,0.88)';
+    g.fillRect(mx - tw / 2 - padX, my - bh / 2, tw + padX * 2, bh);
+    g.strokeStyle = '#38bdf8'; g.lineWidth = 1.5;
+    g.strokeRect(mx - tw / 2 - padX, my - bh / 2, tw + padX * 2, bh);
+    g.fillStyle = '#fde047'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(txt, mx, my);
+  });
+  if (includeStamp) {
+    const p = projects.find(x => String(x.id) === String(pdState.projectId));
+    const dateStr = new Date().toLocaleDateString('en-GB');
+    const stamp = `WADE PRO • ${p ? p.name : 'موقع'} • ${dateStr}${pdState.dims.length ? ` • ${pdState.dims.length} أبعاد` : ''}`;
+    const barH = 28 * sf;
+    g.fillStyle = 'rgba(7,11,20,0.78)';
+    g.fillRect(0, h - barH, w, barH);
+    g.fillStyle = '#ffffff';
+    g.font = `bold ${Math.round(12 * sf)}px Tajawal, sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(stamp, w / 2, h - barH / 2);
+  }
+}
+
+function redrawPhotoDimCanvas() {
+  const c = document.getElementById('photoDimCanvas');
+  if (!c || !pdState.img) return;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, c.width, c.height);
+  const incStamp = document.getElementById('photoStampCheck')?.checked !== false;
+  renderPhotoDimToContext(g, c.width, c.height, incStamp);
+  if (pdState.dragging && pdState.start && pdState.cur) {
+    drawArrowLineOnCtx(g, pdState.start.x, pdState.start.y, pdState.cur.x, pdState.cur.y, '#facc15', 3, 11);
+  }
+}
+
+function undoPhotoDim() {
+  pdState.dims.pop();
+  document.getElementById('photoTransferWallBtn').classList.toggle('hidden', pdState.dims.length < 2);
+  redrawPhotoDimCanvas();
+}
+function clearPhotoDims() {
+  pdState.dims = [];
+  document.getElementById('photoTransferWallBtn').classList.add('hidden');
+  redrawPhotoDimCanvas();
+}
+function closePhotoDimEditor() {
+  document.getElementById('photoDimModal').style.display = 'none';
+  pdState.img = null;
+}
+
+function transferPhotoWallToFH() {
+  if (pdState.dims.length < 2) return;
+  const d1 = pdState.dims[0].meters, d2 = pdState.dims[1].meters;
+  const lbl = (document.getElementById('photoDimCaption').value || '').trim() || 'جدار من الصورة';
+  currentSessionLog.rooms.unshift({ type: 'جدار', l: d1, w: d2, h: d2, count: 1, area: d1 * d2, label: lbl, trade: fhTrade });
+  renderFHLogAndTotals();
+  showToast('تم ترحيل أبعاد الجدار من الصورة إلى الذرعة الشاملة');
+}
+
+function saveAnnotatedPhoto() {
+  if (!pdState.img || !pdState.projectId) return showToast('يرجى اختيار مشروع أولاً');
+  const exp = document.createElement('canvas');
+  const maxW = 960;
+  const sc = Math.min(1, maxW / pdState.img.width);
+  exp.width = Math.round(pdState.img.width * sc);
+  exp.height = Math.round(pdState.img.height * sc);
+  const incStamp = document.getElementById('photoStampCheck')?.checked !== false;
+  renderPhotoDimToContext(exp.getContext('2d'), exp.width, exp.height, incStamp);
+  const baseCap = (document.getElementById('photoDimCaption').value || '').trim();
+  const dimSummary = pdState.dims.length > 0
+    ? ' [' + pdState.dims.map(d => (d.label ? d.label + ' ' : '') + d.meters.toFixed(2) + 'm').join(' | ') + ']'
+    : '';
+  compressImageAndSave(exp, pdState.projectId, (baseCap + dimSummary).trim());
+  closePhotoDimEditor();
+  playTone(1180, 0.06);
 }
 
 function snapPhoto() {
@@ -2433,12 +2947,13 @@ function snapPhoto() {
   const v = document.getElementById('camVideo');
   if (!v.videoWidth) return showToast('الكاميرا غير جاهزة — استخدم زر المعرض أو الكاميرا');
   const c = document.createElement('canvas');
-  const scale = Math.min(1, 900 / v.videoWidth);
+  const scale = Math.min(1, 960 / v.videoWidth);
   c.width = Math.round(v.videoWidth * scale);
   c.height = Math.round(v.videoHeight * scale);
   c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-  const caption = prompt('وصف الصورة (اختياري):', '') || '';
-  compressImageAndSave(c, pid, caption);
+  const img = new Image();
+  img.onload = () => openPhotoDimEditorWithImage(img, pid);
+  img.src = c.toDataURL('image/jpeg', 0.85);
   playTone(1180, 0.06);
 }
 
@@ -2446,8 +2961,13 @@ function handleCameraFileInput(input) {
   const pid = document.getElementById('cam_project_select').value;
   if (!pid) { input.value = ''; return showToast('يرجى إنشاء مشروع واختياره أولاً'); }
   if (!input.files?.[0]) return;
-  const caption = prompt('وصف الصورة (اختياري):', '') || '';
-  compressImageAndSave(input.files[0], pid, caption);
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => openPhotoDimEditorWithImage(img, pid);
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(input.files[0]);
   input.value = '';
 }
 </script>

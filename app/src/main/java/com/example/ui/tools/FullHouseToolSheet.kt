@@ -31,15 +31,20 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -97,8 +102,10 @@ fun FullHouseToolSheet(
     }
     var showUndoDialog by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
+    var showOverwriteDialog by remember { mutableStateOf(false) }
     var showDeductionMenu by remember { mutableStateOf(false) }
     val numberFmt = remember { NumberFormat.getNumberInstance(Locale.US) }
+    val tradeTags = remember { listOf("عام", "لبخ", "سيراميك", "صبغ", "بناء", "جبس") }
 
     fun snipeInto(setter: (String) -> Unit) {
         val v = onSnipeLaser()
@@ -192,6 +199,36 @@ fun FullHouseToolSheet(
                             style = MaterialTheme.typography.titleSmall,
                             color = accent
                         )
+
+                        OutlinedTextField(
+                            value = state.roomLabel,
+                            onValueChange = toolsVm::setFhRoomLabel,
+                            placeholder = { Text("اسم الغرفة أو المنطقة (مثال: الصالة، المطبخ، الواجهة)") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("fh_room_label_input")
+                        )
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            tradeTags.forEach { tag ->
+                                FilterChip(
+                                    selected = state.roomTrade == tag,
+                                    onClick = { toolsVm.setFhRoomTrade(tag) },
+                                    label = { Text(tag, style = MaterialTheme.typography.labelSmall) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = accent,
+                                        selectedLabelColor = if (accent == wade.dataYellow) Color(0xFF0B111E) else Color.White
+                                    )
+                                )
+                            }
+                        }
 
                         if (!isSingleWall) {
                             LaserInputField(
@@ -379,8 +416,13 @@ fun FullHouseToolSheet(
                         )
                         state.rooms.forEachIndexed { idx, r ->
                             val multTxt = if (r.count > 1) " (×${r.count})" else ""
+                            val dimTxt = if (r.type.startsWith("مخطط")) {
+                                "محيط ${r.length}m"
+                            } else {
+                                "${r.length}×${r.width}"
+                            }
                             LogItemRow(
-                                label = "${r.type} ${r.length}×${r.width}$multTxt",
+                                label = "${r.displayName()} ($dimTxt)$multTxt",
                                 value = "+${String.format(Locale.US, "%.2f", r.area)} m²",
                                 color = wade.neonCyan,
                                 onDelete = { toolsVm.removeRoomAt(idx) }
@@ -490,8 +532,13 @@ fun FullHouseToolSheet(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier.padding(horizontal = 12.dp)
                         ) {
+                            val costText = if (currency == "USD") {
+                                String.format(Locale.US, "%,.2f", state.totalCost)
+                            } else {
+                                numberFmt.format(state.totalCost.toLong())
+                            }
                             Text(
-                                text = numberFmt.format(state.totalCost.toLong()),
+                                text = costText,
                                 style = DigitalTechnicalStyle,
                                 color = wade.dataYellow
                             )
@@ -555,8 +602,11 @@ fun FullHouseToolSheet(
                     Surface(
                         onClick = {
                             val pid = selectedProjectId
-                            if (pid.isNullOrBlank()) {
+                            val proj = projects.firstOrNull { it.id == pid }
+                            if (pid.isNullOrBlank() || proj == null) {
                                 onShowMessage("الرجاء اختيار مشروع أولاً")
+                            } else if (proj.rooms.isNotEmpty() && state.rooms.isNotEmpty()) {
+                                showOverwriteDialog = true
                             } else {
                                 onSaveToProject(pid)
                             }
@@ -630,6 +680,28 @@ fun FullHouseToolSheet(
             },
             dismissButton = {
                 TextButton(onClick = { showResetDialog = false }) { Text("إلغاء") }
+            }
+        )
+    }
+
+    if (showOverwriteDialog) {
+        val targetProj = projects.firstOrNull { it.id == selectedProjectId }
+        AlertDialog(
+            onDismissRequest = { showOverwriteDialog = false },
+            title = { Text("تحديث ذرعة المشروع؟") },
+            text = {
+                Text("يحتوي مشروع \"${targetProj?.name ?: ""}\" على ذرعة محفوظة مسبقاً (${targetProj?.rooms?.size ?: 0} بنود). هل تريد حفظ البنود الحالية واستبدال القديمة؟")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        selectedProjectId?.let { onSaveToProject(it) }
+                        showOverwriteDialog = false
+                    }
+                ) { Text("تأكيد الحفظ") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showOverwriteDialog = false }) { Text("إلغاء") }
             }
         )
     }

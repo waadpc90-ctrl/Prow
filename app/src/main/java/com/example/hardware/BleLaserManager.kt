@@ -167,16 +167,16 @@ class BleLaserManager(private val context: Context) {
         }
 
         try {
-            val descriptorQueue = ArrayDeque<BluetoothGattDescriptor>()
+            val descriptorQueue = ArrayDeque<Pair<BluetoothGattDescriptor, ByteArray>>()
 
             fun writeNextDescriptor(gatt: BluetoothGatt) {
-                val desc = descriptorQueue.removeFirstOrNull() ?: return
+                val (desc, value) = descriptorQueue.removeFirstOrNull() ?: return
                 try {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        gatt.writeDescriptor(desc, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
+                        gatt.writeDescriptor(desc, value)
                     } else {
                         @Suppress("DEPRECATION")
-                        desc.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                        desc.value = value
                         @Suppress("DEPRECATION")
                         gatt.writeDescriptor(desc)
                     }
@@ -220,18 +220,23 @@ class BleLaserManager(private val context: Context) {
                 override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
                     if (status != BluetoothGatt.GATT_SUCCESS) return
                     descriptorQueue.clear()
-                    // Queue all notifiable characteristics sequentially (Android BLE drops concurrent descriptor writes)
+                    // Queue all notifiable/indicatable characteristics sequentially (Android BLE drops concurrent descriptor writes)
                     for (service in gatt.services) {
                         for (ch in service.characteristics) {
                             val props = ch.properties
-                            val supportsNotify = (props and BluetoothGattCharacteristic.PROPERTY_NOTIFY) != 0 ||
-                                (props and BluetoothGattCharacteristic.PROPERTY_INDICATE) != 0
-                            if (supportsNotify) {
+                            val supportsNotify = (props and BluetoothGattCharacteristic.PROPERTY_NOTIFY) != 0
+                            val supportsIndicate = (props and BluetoothGattCharacteristic.PROPERTY_INDICATE) != 0
+                            if (supportsNotify || supportsIndicate) {
                                 try {
                                     gatt.setCharacteristicNotification(ch, true)
-                                    ch.getDescriptor(cccdUuid)?.let { descriptorQueue.addLast(it) }
+                                    val cccdVal = if (supportsNotify) {
+                                        BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                                    } else {
+                                        BluetoothGattDescriptor.ENABLE_INDICATION_VALUE
+                                    }
+                                    ch.getDescriptor(cccdUuid)?.let { descriptorQueue.addLast(it to cccdVal) }
                                 } catch (e: SecurityException) {
-                                    Log.w("BleLaser", "Notify setup failed", e)
+                                    Log.w("BleLaser", "Notify/Indicate setup failed", e)
                                 }
                             }
                         }
@@ -332,9 +337,13 @@ class BleLaserManager(private val context: Context) {
             current.status == BleConnectionStatus.CONNECTED && current.laserReadingMeters > 0.0 ->
                 current.laserReadingMeters
             current.simulationEnabled -> {
-                val simulated = (Random.nextDouble(1.80, 6.40) * 1000).toInt() / 1000.0
-                _state.update { it.copy(laserReadingMeters = simulated) }
-                simulated
+                if (current.laserReadingMeters > 0.0) {
+                    current.laserReadingMeters
+                } else {
+                    val simulated = (Random.nextDouble(1.80, 6.40) * 1000).toInt() / 1000.0
+                    _state.update { it.copy(laserReadingMeters = simulated) }
+                    simulated
+                }
             }
             current.laserReadingMeters > 0.0 -> current.laserReadingMeters
             else -> null
