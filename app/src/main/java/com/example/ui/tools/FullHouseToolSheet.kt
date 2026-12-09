@@ -70,6 +70,7 @@ import com.example.ui.components.normalizeNumericInput
 import com.example.ui.theme.DigitalDisplayStyle
 import com.example.ui.theme.DigitalTechnicalStyle
 import com.example.ui.theme.LocalWadeColors
+import com.example.viewmodel.FullHouseMode
 import com.example.viewmodel.FullHouseUiState
 import com.example.viewmodel.ToolsViewModel
 import java.text.NumberFormat
@@ -149,17 +150,33 @@ fun FullHouseToolSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
+                val modes = FullHouseMode.entries
+                val activeAccent = when (state.mode) {
+                    FullHouseMode.ROOM_WITH_CEILING -> wade.neonCyan
+                    FullHouseMode.ROOM_WALLS_ONLY -> wade.dataYellow
+                    FullHouseMode.SINGLE_WALL -> wade.cyberBlue
+                }
                 SegmentedToggleRow(
-                    options = listOf("غرفة (سقف+جدران)", "جدار / قاطع"),
-                    selectedIndex = if (state.modeIsWall) 1 else 0,
-                    onSelect = { toolsVm.setFhWallMode(it == 1) },
-                    activeColor = if (state.modeIsWall) wade.cyberBlue else wade.neonCyan
+                    options = listOf("غرفة + سقف", "جدران فقط", "جدار / قاطع"),
+                    selectedIndex = modes.indexOf(state.mode),
+                    onSelect = { toolsVm.setFhMode(modes[it]) },
+                    activeColor = activeAccent
                 )
             }
 
             // ADD ROOM / WALL CARD
             item {
-                val accent = if (state.modeIsWall) wade.cyberBlue else wade.neonCyan
+                val isSingleWall = state.mode == FullHouseMode.SINGLE_WALL
+                val accent = when (state.mode) {
+                    FullHouseMode.ROOM_WITH_CEILING -> wade.neonCyan
+                    FullHouseMode.ROOM_WALLS_ONLY -> wade.dataYellow
+                    FullHouseMode.SINGLE_WALL -> wade.cyberBlue
+                }
+                val titleText = when (state.mode) {
+                    FullHouseMode.ROOM_WITH_CEILING -> "قياسات الغرفة (جدران + سقف)"
+                    FullHouseMode.ROOM_WALLS_ONLY -> "قياسات الغرفة (جدران فقط بدون سقف)"
+                    FullHouseMode.SINGLE_WALL -> "قياسات الجدار / القاطع المفرد"
+                }
                 Surface(
                     shape = RoundedCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.surfaceContainer,
@@ -171,12 +188,12 @@ fun FullHouseToolSheet(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = if (state.modeIsWall) "قياسات الجدار المفرد" else "قياسات الغرفة الكاملة",
+                            text = titleText,
                             style = MaterialTheme.typography.titleSmall,
                             color = accent
                         )
 
-                        if (!state.modeIsWall) {
+                        if (!isSingleWall) {
                             LaserInputField(
                                 value = state.fixedHeight,
                                 onValueChange = toolsVm::setFhHeight,

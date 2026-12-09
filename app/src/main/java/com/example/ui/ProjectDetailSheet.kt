@@ -246,8 +246,8 @@ fun ProjectDetailSheet(
                                 HorizontalDivider(color = wade.glassBorder)
 
                                 rooms.forEach { r ->
-                                    val desc = if (r.type == "غرفة") {
-                                        "غرفة (${r.length}×${r.width}) H:${r.height}"
+                                    val desc = if (r.type != "جدار") {
+                                        "${r.type} (${r.length}×${r.width}) H:${r.height}"
                                     } else {
                                         "جدار (${r.length}×${r.width})"
                                     }

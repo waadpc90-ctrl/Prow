@@ -42,8 +42,8 @@ object PdfInvoiceGenerator {
             if (rooms.isNotEmpty()) {
                 appendLine("📐 تفاصيل الذرعة:")
                 rooms.forEach { r ->
-                    val desc = if (r.type == "غرفة") {
-                        "غرفة (${r.length}×${r.width}) ارتفاع ${r.height}"
+                    val desc = if (r.type != "جدار") {
+                        "${r.type} (${r.length}×${r.width}) ارتفاع ${r.height}"
                     } else {
                         "جدار (${r.length}×${r.width})"
                     }
@@ -251,8 +251,8 @@ object PdfInvoiceGenerator {
 
             rooms.forEach { r ->
                 ensureSpace(28f)
-                val desc = if (r.type == "غرفة") {
-                    "غرفة (${r.length} × ${r.width}) ارتفاع ${r.height}"
+                val desc = if (r.type != "جدار") {
+                    "${r.type} (${r.length} × ${r.width}) ارتفاع ${r.height}"
                 } else {
                     "جدار (${r.length} × ${r.width})"
                 }

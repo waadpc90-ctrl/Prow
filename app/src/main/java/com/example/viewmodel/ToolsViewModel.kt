@@ -17,8 +17,14 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.sqrt
 
+enum class FullHouseMode {
+    ROOM_WITH_CEILING,
+    ROOM_WALLS_ONLY,
+    SINGLE_WALL
+}
+
 data class FullHouseUiState(
-    val modeIsWall: Boolean = false,
+    val mode: FullHouseMode = FullHouseMode.ROOM_WITH_CEILING,
     val fixedHeight: String = "",
     val roomLength: String = "",
     val roomWidth: String = "",
@@ -113,7 +119,7 @@ class ToolsViewModel : ViewModel() {
     val sketch: StateFlow<SketchUiState> = _sketch.asStateFlow()
 
     // --- 1. Full House ---
-    fun setFhWallMode(isWall: Boolean) = _fullHouse.update { it.copy(modeIsWall = isWall) }
+    fun setFhMode(mode: FullHouseMode) = _fullHouse.update { it.copy(mode = mode) }
     fun setFhHeight(v: String) = _fullHouse.update { it.copy(fixedHeight = v) }
     fun setFhRoomLength(v: String) = _fullHouse.update { it.copy(roomLength = v) }
     fun setFhRoomWidth(v: String) = _fullHouse.update { it.copy(roomWidth = v) }
@@ -128,14 +134,17 @@ class ToolsViewModel : ViewModel() {
 
     fun addFullHouseItem(): String? {
         val st = _fullHouse.value
-        val mult = (st.multiplier.toIntOrNull() ?: 1).coerceAtLeast(1)
-        if (!st.modeIsWall) {
-            val h = st.fixedHeight.toDoubleOrNull() ?: 0.0
-            val l = st.roomLength.toDoubleOrNull() ?: 0.0
-            val w = st.roomWidth.toDoubleOrNull() ?: 0.0
+        val mult = (parseDecimal(st.multiplier)?.toInt() ?: 1).coerceAtLeast(1)
+        if (st.mode != FullHouseMode.SINGLE_WALL) {
+            val h = parseDecimal(st.fixedHeight) ?: 0.0
+            val l = parseDecimal(st.roomLength) ?: 0.0
+            val w = parseDecimal(st.roomWidth) ?: 0.0
             if (h <= 0.0 || l <= 0.0 || w <= 0.0) return "يرجى إدخال الطول والعرض والارتفاع"
-            val totalArea = ((2.0 * (l + w) * h) + (l * w)) * mult
-            val item = RoomMeasurement("غرفة", l, w, h, mult, totalArea)
+            val wallsArea = 2.0 * (l + w) * h
+            val includeCeiling = st.mode == FullHouseMode.ROOM_WITH_CEILING
+            val singleArea = if (includeCeiling) wallsArea + (l * w) else wallsArea
+            val label = if (includeCeiling) "غرفة" else "جدران فقط"
+            val item = RoomMeasurement(label, l, w, h, mult, singleArea * mult)
             _fullHouse.update {
                 it.copy(
                     rooms = listOf(item) + it.rooms,
@@ -146,8 +155,8 @@ class ToolsViewModel : ViewModel() {
             }
             return null
         } else {
-            val l = st.wallLength.toDoubleOrNull() ?: 0.0
-            val w = st.wallWidth.toDoubleOrNull() ?: 0.0
+            val l = parseDecimal(st.wallLength) ?: 0.0
+            val w = parseDecimal(st.wallWidth) ?: 0.0
             if (l <= 0.0 || w <= 0.0) return "يرجى إدخال الطول والعرض للجدار"
             val totalArea = (l * w) * mult
             val item = RoomMeasurement("جدار", l, w, 0.0, mult, totalArea)

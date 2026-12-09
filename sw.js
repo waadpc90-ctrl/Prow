@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wade-pro-pwa-v43-1';
+const CACHE_NAME = 'wade-pro-pwa-v43-3';
 const CORE_ASSETS = [
   './',
   './index.html',

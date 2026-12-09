@@ -299,7 +299,7 @@ fun HomeTabScreen(
                     ) {
                         ToolGridCardItem(
                             title = stringResource(R.string.tool_full_house),
-                            subtitle = "غرف وقواطع وتسعير",
+                            subtitle = "غرف، جدران فقط، قواطع",
                             badge = "ذرعة",
                             icon = Icons.Default.Straighten,
                             accent = wade.neonCyan,
@@ -358,8 +358,8 @@ fun HomeTabScreen(
                             onClick = { onOpenTool(EngineeringTool.PYTHAGORAS) }
                         )
                         ToolGridCardItem(
-                            title = stringResource(R.string.tool_wall_area),
-                            subtitle = "تراكم وترحيل جدران",
+                            title = "جدران فقط (سريع)",
+                            subtitle = "حساب جدران فقط وترحيل",
                             badge = "سريع",
                             icon = Icons.Default.CropSquare,
                             accent = wade.wallPink,
