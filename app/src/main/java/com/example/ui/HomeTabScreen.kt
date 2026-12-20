@@ -320,7 +320,7 @@ fun HomeTabScreen(
                 }
             }
 
-            // 6 ENGINEERING TOOLS (2-COLUMN PRECISION GRID)
+            // 6 SPECIALIZED DECOR TOOLS (2-COLUMN PRECISION GRID)
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
@@ -329,8 +329,8 @@ fun HomeTabScreen(
                     ) {
                         ToolGridCardItem(
                             title = stringResource(R.string.tool_full_house),
-                            subtitle = "غرف، جدران فقط، قواطع",
-                            badge = "ذرعة",
+                            subtitle = "جدران، أسقف، أعمدة، أقواس، واجهات",
+                            badge = "14 سطحاً",
                             icon = Icons.Default.Straighten,
                             accent = wade.neonCyan,
                             testTag = "tool_full_house",
@@ -339,8 +339,8 @@ fun HomeTabScreen(
                         )
                         ToolGridCardItem(
                             title = stringResource(R.string.tool_materials),
-                            subtitle = "طابوق، كاشي، خرسانة",
-                            badge = "تخميني ±",
+                            subtitle = "15 نظاماً • San Marco • التكلفة",
+                            badge = "TDS + ربح",
                             icon = Icons.Default.Inventory2,
                             accent = wade.dataYellow,
                             testTag = "tool_materials",
@@ -353,21 +353,21 @@ fun HomeTabScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         ToolGridCardItem(
-                            title = stringResource(R.string.tool_stake_out),
-                            subtitle = "مسافات وتنبيه صوتي",
-                            badge = "ليزر",
-                            icon = Icons.Default.MyLocation,
+                            title = stringResource(R.string.tool_compare),
+                            subtitle = "الاستهلاك، سعر م²، وزمن التنفيذ",
+                            badge = "مقارنة",
+                            icon = Icons.Default.Balance,
                             accent = wade.successGreen,
-                            testTag = "tool_stake_out",
+                            testTag = "tool_compare",
                             modifier = Modifier.weight(1f),
-                            onClick = { onOpenTool(EngineeringTool.STAKE_OUT) }
+                            onClick = { onOpenTool(EngineeringTool.COMPARE) }
                         )
                         ToolGridCardItem(
                             title = stringResource(R.string.tool_level),
-                            subtitle = "أفقي وعمودي ومعايرة",
+                            subtitle = "استواء الجبس والإطارات بدقة",
                             badge = "0° / 90°",
-                            icon = Icons.Default.Balance,
-                            accent = wade.dataYellow,
+                            icon = Icons.Default.MyLocation,
+                            accent = wade.cyberBlue,
                             testTag = "tool_level",
                             modifier = Modifier.weight(1f),
                             onClick = { onOpenTool(EngineeringTool.LEVEL) }
@@ -379,7 +379,7 @@ fun HomeTabScreen(
                     ) {
                         ToolGridCardItem(
                             title = stringResource(R.string.tool_pyth),
-                            subtitle = "ارتفاع غير مباشر",
+                            subtitle = "ارتفاع الواجهات والأسقف",
                             badge = "ارتفاع",
                             icon = Icons.Default.ChangeHistory,
                             accent = wade.pythPurple,
@@ -388,8 +388,8 @@ fun HomeTabScreen(
                             onClick = { onOpenTool(EngineeringTool.PYTHAGORAS) }
                         )
                         ToolGridCardItem(
-                            title = "جدران فقط (سريع)",
-                            subtitle = "حساب جدران فقط وترحيل",
+                            title = stringResource(R.string.tool_wall_area),
+                            subtitle = "تجميع جدران سريعة وترحيل",
                             badge = "سريع",
                             icon = Icons.Default.CropSquare,
                             accent = wade.wallPink,

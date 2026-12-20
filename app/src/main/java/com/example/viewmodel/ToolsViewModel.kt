@@ -1,44 +1,44 @@
 package com.example.viewmodel
 
 import androidx.lifecycle.ViewModel
-import com.example.data.ConcreteMixRatio
 import com.example.data.DeductionMode
-import com.example.data.MaterialCategory
 import com.example.data.MaterialEstimate
 import com.example.data.OpeningDeduction
 import com.example.data.RoomMeasurement
 import com.example.data.SketchLine
 import com.example.data.parseArabicDecimal
+import com.example.decor.DecorCalculationEngine
+import com.example.decor.DecorCostInputs
+import com.example.decor.DecorEstimationResult
+import com.example.decor.DecorProduct
+import com.example.decor.DecorProductCatalog
+import com.example.decor.DecorSurfaceType
+import com.example.decor.DecorSystemType
+import com.example.decor.ExecutionStage
+import com.example.decor.ExecutionTemplate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.atan2
-import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
-import kotlin.math.sqrt
-
-enum class FullHouseMode {
-    ROOM_WITH_CEILING,
-    ROOM_WALLS_ONLY,
-    SINGLE_WALL
-}
 
 data class FullHouseUiState(
-    val mode: FullHouseMode = FullHouseMode.ROOM_WITH_CEILING,
+    val surfaceType: DecorSurfaceType = DecorSurfaceType.ROOM_WALLS_CEILING,
+    val floorLabel: String = "الطابق الأرضي",
     val roomLabel: String = "",
-    val roomTrade: String = "عام",
-    val fixedHeight: String = "",
-    val roomLength: String = "",
-    val roomWidth: String = "",
-    val wallLength: String = "",
-    val wallWidth: String = "",
+    val decorSystem: DecorSystemType = DecorSystemType.MARMORINO_CLASSICO,
+    val selectedProductName: String = "",
+    val dim1Input: String = "",
+    val dim2Input: String = "",
+    val dim3Input: String = "3.00",
     val multiplier: String = "1",
     val openingWidth: String = "",
     val openingHeight: String = "",
@@ -58,22 +58,35 @@ data class FullHouseUiState(
         }
     val netArea: Double get() = max(0.0, grossArea - effectiveDeduction)
     val totalCost: Double get() = netArea * (parseArabicDecimal(unitPrice) ?: 0.0)
+
+    fun netAreaBySystem(): Map<String, Double> =
+        DecorCalculationEngine.calculateNetAreaBySystem(rooms, openings, deductionMode)
 }
 
-data class MaterialsUiState(
-    val selectedCategory: MaterialCategory = MaterialCategory.BRICK,
+data class DecorEstimatorUiState(
+    val selectedSystem: DecorSystemType = DecorSystemType.MARMORINO_CLASSICO,
+    val selectedProductId: String = "sm_marmorino_classico",
     val zoneLabel: String = "",
-    val brickWallThicknessCm: Int = 24,
+    val areaModeDirect: Boolean = true,
+    val directAreaInput: String = "",
     val lengthInput: String = "",
-    val heightOrWidthInput: String = "",
-    val deductionSqmInput: String = "",
-    val wasteOverridePercent: Int? = null,
-    val paintLayers: Int = 2,
-    val tileAreaSqm: Double = 0.36,
-    val concreteThicknessMeters: String = "0.10",
-    val concreteMixRatio: ConcreteMixRatio = ConcreteMixRatio.M20_1_2_4,
+    val heightInput: String = "",
+    val openingsDeductInput: String = "",
+    val consumptionRateInput: String = "1.25",
+    val coatsInput: String = "2",
+    val thicknessMmInput: String = "1.8",
+    val wastePercentInput: String = "8",
+    val customStages: List<ExecutionStage> = DecorProductCatalog.defaultProducts()
+        .first { it.id == "sm_marmorino_classico" }.stages,
+    // Cost engine inputs
+    val packagePriceOverrideInput: String = "",
+    val extraPrepCostInput: String = "",
+    val extraFinishCostInput: String = "",
+    val consumablesPerSqmInput: String = "",
+    val laborPerSqmInput: String = "",
+    val profitMarginPercentInput: String = "20",
     val disclaimerAccepted: Boolean = false,
-    val lastResult: MaterialEstimate? = null
+    val lastResult: DecorEstimationResult? = null
 )
 
 data class PythagorasUiState(
@@ -84,7 +97,7 @@ data class PythagorasUiState(
         get() {
             val h = parseArabicDecimal(hypotenuse) ?: return null
             val b = parseArabicDecimal(base) ?: return null
-            return if (h > b && h > 0.0 && b >= 0.0) sqrt(h * h - b * b) else null
+            return if (h > b && h > 0.0 && b >= 0.0) kotlin.math.sqrt(h * h - b * b) else null
         }
 }
 
@@ -129,7 +142,6 @@ data class SketchUiState(
         val wallsGross = perimeter * height
         val wallsNet = max(0.0, wallsGross - openings)
 
-        // Reconstruct real-meter polygon vertices sequentially using each line's direction & real length
         val pts = mutableListOf(0.0 to 0.0)
         var cx = 0.0
         var cy = 0.0
@@ -142,14 +154,12 @@ data class SketchUiState(
             pts.add(cx to cy)
         }
 
-        // Determine closure: either drawn start/end are close or real-meter endpoints are close
         val firstLine = lines.first()
         val lastLine = lines.last()
         val normGap = hypot((lastLine.x2 - firstLine.x1).toDouble(), (lastLine.y2 - firstLine.y1).toDouble())
         val meterGap = hypot(cx, cy)
         val isClosed = lines.size >= 3 && (normGap < 0.09 || meterGap < max(0.65, perimeter * 0.08))
 
-        // Shoelace formula for exact polygon area (works for L-shape, T-shape, irregular rooms)
         var area2 = 0.0
         if (lines.size >= 3) {
             val n = pts.size
@@ -179,8 +189,8 @@ class ToolsViewModel : ViewModel() {
     private val _fullHouse = MutableStateFlow(FullHouseUiState())
     val fullHouse: StateFlow<FullHouseUiState> = _fullHouse.asStateFlow()
 
-    private val _materials = MutableStateFlow(MaterialsUiState())
-    val materials: StateFlow<MaterialsUiState> = _materials.asStateFlow()
+    private val _decorEstimator = MutableStateFlow(DecorEstimatorUiState())
+    val decorEstimator: StateFlow<DecorEstimatorUiState> = _decorEstimator.asStateFlow()
 
     private val _pythagoras = MutableStateFlow(PythagorasUiState())
     val pythagoras: StateFlow<PythagorasUiState> = _pythagoras.asStateFlow()
@@ -194,15 +204,16 @@ class ToolsViewModel : ViewModel() {
     private val _sketch = MutableStateFlow(SketchUiState())
     val sketch: StateFlow<SketchUiState> = _sketch.asStateFlow()
 
-    // --- 1. Full House ---
-    fun setFhMode(mode: FullHouseMode) = _fullHouse.update { it.copy(mode = mode) }
+    // --- 1. Decor BOQ (14 Surface Geometries + Multi-Finish Rooms) ---
+    fun setFhSurfaceType(type: DecorSurfaceType) = _fullHouse.update { it.copy(surfaceType = type) }
+    fun setFhFloorLabel(v: String) = _fullHouse.update { it.copy(floorLabel = v.take(40)) }
     fun setFhRoomLabel(v: String) = _fullHouse.update { it.copy(roomLabel = v.take(60)) }
-    fun setFhRoomTrade(v: String) = _fullHouse.update { it.copy(roomTrade = v) }
-    fun setFhHeight(v: String) = _fullHouse.update { it.copy(fixedHeight = v) }
-    fun setFhRoomLength(v: String) = _fullHouse.update { it.copy(roomLength = v) }
-    fun setFhRoomWidth(v: String) = _fullHouse.update { it.copy(roomWidth = v) }
-    fun setFhWallLength(v: String) = _fullHouse.update { it.copy(wallLength = v) }
-    fun setFhWallWidth(v: String) = _fullHouse.update { it.copy(wallWidth = v) }
+    fun setFhDecorSystem(system: DecorSystemType, defaultProductName: String = "") =
+        _fullHouse.update { it.copy(decorSystem = system, selectedProductName = defaultProductName.take(80)) }
+    fun setFhProductName(v: String) = _fullHouse.update { it.copy(selectedProductName = v.take(80)) }
+    fun setFhDim1(v: String) = _fullHouse.update { it.copy(dim1Input = v) }
+    fun setFhDim2(v: String) = _fullHouse.update { it.copy(dim2Input = v) }
+    fun setFhDim3(v: String) = _fullHouse.update { it.copy(dim3Input = v) }
     fun setFhMultiplier(v: String) = _fullHouse.update { it.copy(multiplier = v) }
     fun setFhOpeningWidth(v: String) = _fullHouse.update { it.copy(openingWidth = v) }
     fun setFhOpeningHeight(v: String) = _fullHouse.update { it.copy(openingHeight = v) }
@@ -213,62 +224,47 @@ class ToolsViewModel : ViewModel() {
     fun addFullHouseItem(): String? {
         val st = _fullHouse.value
         val mult = (parseArabicDecimal(st.multiplier)?.toInt() ?: 1).coerceAtLeast(1)
-        val cleanLabel = st.roomLabel.trim()
-        val cleanTrade = st.roomTrade.trim()
-        if (st.mode != FullHouseMode.SINGLE_WALL) {
-            val h = parseArabicDecimal(st.fixedHeight) ?: 0.0
-            val l = parseArabicDecimal(st.roomLength) ?: 0.0
-            val w = parseArabicDecimal(st.roomWidth) ?: 0.0
-            if (h <= 0.0 || l <= 0.0 || w <= 0.0) return "يرجى إدخال الطول والعرض والارتفاع"
-            val wallsArea = 2.0 * (l + w) * h
-            val includeCeiling = st.mode == FullHouseMode.ROOM_WITH_CEILING
-            val singleArea = if (includeCeiling) wallsArea + (l * w) else wallsArea
-            val typeLabel = if (includeCeiling) "غرفة" else "جدران فقط"
-            val item = RoomMeasurement(
-                type = typeLabel,
-                length = l,
-                width = w,
-                height = h,
-                count = mult,
-                area = singleArea * mult,
-                label = cleanLabel,
-                trade = cleanTrade
-            )
-            _fullHouse.update {
-                it.copy(
-                    rooms = listOf(item) + it.rooms,
-                    roomLabel = "",
-                    roomLength = "",
-                    roomWidth = "",
-                    multiplier = "1"
-                )
+        val d1 = parseArabicDecimal(st.dim1Input) ?: 0.0
+        val d2 = parseArabicDecimal(st.dim2Input) ?: 0.0
+        val d3 = parseArabicDecimal(st.dim3Input) ?: 0.0
+
+        val area = DecorCalculationEngine.calculateSurfaceArea(
+            surfaceType = st.surfaceType,
+            dim1 = d1,
+            dim2 = d2,
+            dim3 = d3,
+            count = mult
+        )
+        if (area <= 0.0) {
+            return if (st.surfaceType.dim3Label != null) {
+                "يرجى إدخال ${st.surfaceType.dim1Label} و${st.surfaceType.dim2Label} و${st.surfaceType.dim3Label}"
+            } else {
+                "يرجى إدخال ${st.surfaceType.dim1Label} و${st.surfaceType.dim2Label}"
             }
-            return null
-        } else {
-            val l = parseArabicDecimal(st.wallLength) ?: 0.0
-            val w = parseArabicDecimal(st.wallWidth) ?: 0.0
-            if (l <= 0.0 || w <= 0.0) return "يرجى إدخال الطول والعرض للجدار"
-            val totalArea = (l * w) * mult
-            val item = RoomMeasurement(
-                type = "جدار",
-                length = l,
-                width = w,
-                height = 0.0,
-                count = mult,
-                area = totalArea,
-                label = cleanLabel,
-                trade = cleanTrade
-            )
-            _fullHouse.update {
-                it.copy(
-                    rooms = listOf(item) + it.rooms,
-                    roomLabel = "",
-                    wallLength = "",
-                    multiplier = "1"
-                )
-            }
-            return null
         }
+
+        val item = RoomMeasurement(
+            type = st.surfaceType.labelAr,
+            length = d1,
+            width = d2,
+            height = d3,
+            count = mult,
+            area = area,
+            label = st.roomLabel.trim(),
+            trade = st.decorSystem.titleAr,
+            floor = st.floorLabel.trim(),
+            surfaceTypeCode = st.surfaceType.code,
+            productName = st.selectedProductName.trim()
+        )
+        _fullHouse.update {
+            it.copy(
+                rooms = listOf(item) + it.rooms,
+                dim1Input = "",
+                dim2Input = "",
+                multiplier = "1"
+            )
+        }
+        return null
     }
 
     fun addFullHouseOpening(): String? {
@@ -337,213 +333,195 @@ class ToolsViewModel : ViewModel() {
 
     fun resetFullHouse() {
         _fullHouse.update {
-            it.copy(rooms = emptyList(), openings = emptyList(), roomLabel = "", roomLength = "", roomWidth = "", wallLength = "")
+            it.copy(rooms = emptyList(), openings = emptyList(), roomLabel = "", dim1Input = "", dim2Input = "")
         }
     }
 
-    // --- 2. Materials Estimator ---
-    fun selectMaterialCategory(cat: MaterialCategory) =
-        _materials.update { it.copy(selectedCategory = cat, lastResult = null, disclaimerAccepted = false) }
-    fun setMatZoneLabel(v: String) = _materials.update { it.copy(zoneLabel = v.take(60)) }
-    fun setBrickThickness(cm: Int) = _materials.update { it.copy(brickWallThicknessCm = cm) }
-    fun setMatLength(v: String) = _materials.update { it.copy(lengthInput = v) }
-    fun setMatHeight(v: String) = _materials.update { it.copy(heightOrWidthInput = v) }
-    fun setMatDeduction(v: String) = _materials.update { it.copy(deductionSqmInput = v) }
-    fun setMatWasteOverride(percent: Int) = _materials.update { it.copy(wasteOverridePercent = percent) }
-    fun setPaintLayers(layers: Int) = _materials.update { it.copy(paintLayers = layers) }
-    fun setTileSize(areaSqm: Double) = _materials.update { it.copy(tileAreaSqm = areaSqm) }
-    fun setConcreteThickness(v: String) = _materials.update { it.copy(concreteThicknessMeters = v) }
-    fun setConcreteMixRatio(ratio: ConcreteMixRatio) = _materials.update { it.copy(concreteMixRatio = ratio) }
-    fun setMatDisclaimerAccepted(accepted: Boolean) = _materials.update { it.copy(disclaimerAccepted = accepted) }
-
-    fun prefillMaterialsFromArea(areaSqm: Double, zoneLabel: String, defaultCategory: MaterialCategory = MaterialCategory.TILE) {
-        if (areaSqm <= 0.0) return
-        val side = sqrt(areaSqm)
-        val lStr = String.format(Locale.US, "%.2f", areaSqm)
-        _materials.update {
+    // --- 2. Specialized Decor Material & Cost Estimator ---
+    fun selectDecorProduct(product: DecorProduct, currency: String) {
+        val price = product.packagePrice(currency)
+        val priceStr = if (price > 0.0) {
+            if (currency == "USD") String.format(Locale.US, "%.2f", price)
+            else price.toLong().toString()
+        } else ""
+        _decorEstimator.update {
             it.copy(
-                selectedCategory = defaultCategory,
-                zoneLabel = zoneLabel.take(60),
-                lengthInput = lStr,
-                heightOrWidthInput = "1.00",
-                deductionSqmInput = "",
+                selectedSystem = product.systemType,
+                selectedProductId = product.id,
+                consumptionRateInput = String.format(Locale.US, "%.2f", product.consumptionRate),
+                coatsInput = product.coats.toString(),
+                thicknessMmInput = String.format(Locale.US, "%.2f", product.thicknessMm),
+                wastePercentInput = product.defaultWastePercent.toInt().toString(),
+                customStages = product.stages,
+                packagePriceOverrideInput = priceStr,
                 lastResult = null,
                 disclaimerAccepted = false
             )
         }
-        // Keep side reference unused warning free
-        if (side < 0) return
     }
 
-    fun calculateMaterial(defaultWastePercent: Int): String? {
-        val st = _materials.value
-        val l = parseArabicDecimal(st.lengthInput) ?: 0.0
-        val h = parseArabicDecimal(st.heightOrWidthInput) ?: 0.0
-        if (l <= 0.0 || h <= 0.0) return "يرجى إدخال الطول والارتفاع/العرض"
+    fun applyExecutionTemplate(template: ExecutionTemplate, product: DecorProduct?, currency: String) {
+        val labor = if (currency == "USD") template.laborPerSqmUsd else template.laborPerSqmIqd
+        val cons = if (currency == "USD") template.consumablesPerSqmUsd else template.consumablesPerSqmIqd
+        val pkgPrice = product?.packagePrice(currency) ?: 0.0
+        _decorEstimator.update {
+            it.copy(
+                selectedSystem = template.systemType,
+                selectedProductId = template.productId.ifBlank { product?.id ?: it.selectedProductId },
+                consumptionRateInput = String.format(Locale.US, "%.2f", template.customConsumptionRate),
+                coatsInput = template.coats.toString(),
+                thicknessMmInput = String.format(Locale.US, "%.2f", template.thicknessMm),
+                wastePercentInput = template.wastePercent.toInt().toString(),
+                customStages = template.stages,
+                packagePriceOverrideInput = if (pkgPrice > 0.0) pkgPrice.toLong().toString() else it.packagePriceOverrideInput,
+                laborPerSqmInput = if (labor > 0.0) labor.toLong().toString() else "",
+                consumablesPerSqmInput = if (cons > 0.0) cons.toLong().toString() else "",
+                profitMarginPercentInput = template.profitMarginPercent.toInt().toString(),
+                lastResult = null,
+                disclaimerAccepted = false
+            )
+        }
+    }
 
-        val grossArea = l * h
-        val deduction = (parseArabicDecimal(st.deductionSqmInput) ?: 0.0).coerceAtLeast(0.0)
-        if (deduction >= grossArea) return "مساحة خصم الفتحات أكبر من أو تساوي المساحة الكلية"
-
-        val area = max(0.01, grossArea - deduction)
-        val wastePercent = st.wasteOverridePercent ?: defaultWastePercent
-        val wm = 1.0 + (wastePercent / 100.0)
-        val areaStr = String.format(Locale.US, "%.2f", area)
-        val cleanZone = st.zoneLabel.trim()
-        val zoneSuffix = if (cleanZone.isNotEmpty()) " • $cleanZone" else ""
-
-        val estimate = when (st.selectedCategory) {
-            MaterialCategory.BRICK -> {
-                val perSqm = if (st.brickWallThicknessCm == 24) 110.0 else 55.0
-                val netBricks = ceil(area * perSqm).toInt()
-                val bricks = ceil(area * perSqm * wm).toInt()
-                val minRange = max(1, ceil(bricks * 0.92).toInt())
-                val maxRange = ceil(bricks * 1.08).toInt()
-                val cementBags = ceil((bricks / 1000.0) * 3.0).toInt()
-                val sandCubic = String.format(Locale.US, "%.2f", (bricks / 1000.0) * 0.5)
-                MaterialEstimate(
-                    categoryKey = MaterialCategory.BRICK.key,
-                    title = "طابوق (${st.brickWallThicknessCm} سم)$zoneSuffix",
-                    summary = "~$bricks طابوقة | أسمنت: ~$cementBags كيس | رمل: ~$sandCubic m³",
-                    primaryLabel = "العدد المقترح (+تلف $wastePercent%)",
-                    primaryValue = "$bricks طابوقة",
-                    estimatedRange = "$minRange – $maxRange طابوقة",
-                    assumptionNote = "الافتراض: ${perSqm.toInt()} طابوقة/م² (طابوق قياسي مع مونة 1.5 سم)، 3 كيس أسمنت و0.5 م³ رمل لكل 1000 طابوقة.",
-                    extraLines = listOf(
-                        "المساحة الصافية" to "$areaStr m²",
-                        "العدد الصافي (بدون تلف)" to "$netBricks طابوقة",
-                        "أسمنت تقديري (50 كغم)" to "$cementBags كيس",
-                        "رمل بناء تقديري" to "$sandCubic m³"
-                    ),
-                    zoneLabel = cleanZone
-                )
-            }
-            MaterialCategory.BLOCK -> {
-                val netBlocks = ceil(area * 12.5).toInt()
-                val blocks = ceil(area * 12.5 * wm).toInt()
-                val minRange = max(1, ceil(blocks * 0.92).toInt())
-                val maxRange = ceil(blocks * 1.08).toInt()
-                val cementBags = ceil(area * 0.25 * wm).toInt()
-                val sandCubic = String.format(Locale.US, "%.2f", area * 0.045 * wm)
-                MaterialEstimate(
-                    categoryKey = MaterialCategory.BLOCK.key,
-                    title = "بلوك بناء$zoneSuffix",
-                    summary = "~$blocks بلوكة | أسمنت: ~$cementBags كيس | رمل: ~$sandCubic m³",
-                    primaryLabel = "العدد المقترح (+تلف $wastePercent%)",
-                    primaryValue = "$blocks بلوكة",
-                    estimatedRange = "$minRange – $maxRange بلوكة",
-                    assumptionNote = "الافتراض: بلوك قياسي 40×20 سم بمعدل 12.5 بلوكة/م² مع مونة 1.5 سم.",
-                    extraLines = listOf(
-                        "المساحة الصافية" to "$areaStr m²",
-                        "العدد الصافي (بدون تلف)" to "$netBlocks بلوكة",
-                        "أسمنت تقديري (50 كغم)" to "$cementBags كيس",
-                        "رمل مونة تقديري" to "$sandCubic m³"
-                    ),
-                    zoneLabel = cleanZone
-                )
-            }
-            MaterialCategory.TILE -> {
-                val netPcs = ceil(area / st.tileAreaSqm).toInt()
-                val pcs = ceil((area / st.tileAreaSqm) * wm).toInt()
-                val minRange = max(1, ceil(pcs * 0.93).toInt())
-                val maxRange = ceil(pcs * 1.07).toInt()
-                val adhesiveBags = ceil((area / 4.5) * wm).toInt()
-                MaterialEstimate(
-                    categoryKey = MaterialCategory.TILE.key,
-                    title = "كاشي / سيراميك$zoneSuffix",
-                    summary = "~$pcs قطعة | مساحة $areaStr m² | لاصق: ~$adhesiveBags كيس",
-                    primaryLabel = "عدد القطع (+تلف $wastePercent%)",
-                    primaryValue = "$pcs قطعة",
-                    estimatedRange = "$minRange – $maxRange قطعة",
-                    assumptionNote = "الافتراض: بدون حساب قصّات الزوايا غير المنتظمة؛ لاصق بمعدل 4.5 م² لكل كيس 20 كغم (يختلف حسب استواء الأرضية).",
-                    extraLines = listOf(
-                        "المساحة الصافية" to "$areaStr m²",
-                        "القطع الصافية (بدون تلف)" to "$netPcs قطعة",
-                        "لاصق سيراميك تقديري (20 كغم)" to "$adhesiveBags كيس"
-                    ),
-                    zoneLabel = cleanZone
-                )
-            }
-            MaterialCategory.PAINT -> {
-                val liters = ceil(((area * st.paintLayers) / 7.0) * wm).toInt()
-                val gallons = ceil(((area * st.paintLayers) / 35.0) * wm).toInt()
-                val minGal = max(1, gallons - 1)
-                val maxGal = gallons + 1
-                MaterialEstimate(
-                    categoryKey = MaterialCategory.PAINT.key,
-                    title = "صبغ (${st.paintLayers} أوجه)$zoneSuffix",
-                    summary = "~$gallons غالون (5 لتر) | ~$liters لتر (${st.paintLayers} أوجه)",
-                    primaryLabel = "عدد الغالونات (+تلف $wastePercent%)",
-                    primaryValue = "$gallons غالون",
-                    estimatedRange = "$minGal – $maxGal غالون (5 لتر)",
-                    assumptionNote = "الافتراض: تغطية ~35 م² لكل غالون 5 لتر للوجه الواحد (تختلف بقوة حسب نوع الصبغ، خشونة السطح، والبرايمر).",
-                    extraLines = listOf(
-                        "المساحة الصافية" to "$areaStr m²",
-                        "المساحة الإجمالية (${st.paintLayers} أوجه)" to "${String.format(Locale.US, "%.2f", area * st.paintLayers)} m²",
-                        "الكمية التقديرية باللتر" to "$liters لتر"
-                    ),
-                    zoneLabel = cleanZone
-                )
-            }
-            MaterialCategory.CONCRETE -> {
-                val th = (parseArabicDecimal(st.concreteThicknessMeters) ?: 0.1).coerceAtLeast(0.01)
-                val mix = st.concreteMixRatio
-                val netVol = area * th
-                val vol = netVol * wm
-                val volStr = String.format(Locale.US, "%.2f", vol)
-                val minVol = String.format(Locale.US, "%.2f", vol * 0.95)
-                val maxVol = String.format(Locale.US, "%.2f", vol * 1.08)
-                val cement = ceil(vol * mix.cementBagsPerM3).toInt()
-                val sand = String.format(Locale.US, "%.2f", vol * mix.sandM3PerM3)
-                val gravel = String.format(Locale.US, "%.2f", vol * mix.gravelM3PerM3)
-                MaterialEstimate(
-                    categoryKey = MaterialCategory.CONCRETE.key,
-                    title = "خرسانة صب (${mix.code})$zoneSuffix",
-                    summary = "~$volStr m³ | أسمنت: ~$cement كيس | رمل: ~$sand m³ | حصى: ~$gravel m³",
-                    primaryLabel = "حجم الصب (+تلف $wastePercent%)",
-                    primaryValue = "$volStr m³",
-                    estimatedRange = "$minVol – $maxVol m³",
-                    assumptionNote = "الافتراض: خلط ${mix.label} (${mix.cementBagsPerM3} كيس أسمنت/م³). للخرسانة الإنشائية يُرجى اعتماد تصميم الخلطة المخبري.",
-                    extraLines = listOf(
-                        "الحجم الصافي (بدون تلف)" to "${String.format(Locale.US, "%.2f", netVol)} m³",
-                        "أسمنت تقديري (50 كغم)" to "$cement كيس",
-                        "رمل مغسول تقديري" to "$sand m³",
-                        "حصى (جلمود) تقديري" to "$gravel m³"
-                    ),
-                    zoneLabel = cleanZone
-                )
-            }
-            MaterialCategory.GYPSUM -> {
-                val netTiles = ceil(area / 0.36).toInt()
-                val tiles = ceil((area / 0.36) * wm).toInt()
-                val minTiles = max(1, ceil(tiles * 0.93).toInt())
-                val maxTiles = ceil(tiles * 1.08).toInt()
-                val mainT = ceil((ceil(h / 1.2) * l) / 3.6).toInt()
-                val cross120 = ceil(area / 0.72).toInt()
-                val cross60 = ceil(area / 0.36).toInt()
-                val angle = ceil(((l + h) * 2.0) / 3.0).toInt()
-                MaterialEstimate(
-                    categoryKey = MaterialCategory.GYPSUM.key,
-                    title = "سقوف ثانوية 60×60$zoneSuffix",
-                    summary = "~$tiles بلاطة | Main T: ~$mainT | Cross120: ~$cross120 | زاوية: ~$angle",
-                    primaryLabel = "البلاطات (+تلف $wastePercent%)",
-                    primaryValue = "$tiles بلاطة",
-                    estimatedRange = "$minTiles – $maxTiles بلاطة",
-                    assumptionNote = "الافتراض: شبكة قياسية 60×60 سم لغرفة منتظمة الشكل؛ تختلف قطع الجسور والزوايا حسب تقسيمات السقف والإنارة.",
-                    extraLines = listOf(
-                        "المساحة الصافية" to "$areaStr m²",
-                        "البلاطات الصافية (بدون تلف)" to "$netTiles بلاطة",
-                        "Main T (3.6m)" to "$mainT قطعة",
-                        "Cross T (1.2m)" to "$cross120 قطعة",
-                        "Cross T (0.6m)" to "$cross60 قطعة",
-                        "زاوية جدار (3m)" to "$angle قطعة"
-                    ),
-                    zoneLabel = cleanZone
+    fun prefillDecorFromArea(
+        areaSqm: Double,
+        zoneLabel: String,
+        product: DecorProduct?,
+        currency: String
+    ) {
+        if (product != null) {
+            selectDecorProduct(product, currency)
+        }
+        if (areaSqm > 0.0) {
+            _decorEstimator.update {
+                it.copy(
+                    zoneLabel = zoneLabel.take(60),
+                    areaModeDirect = true,
+                    directAreaInput = String.format(Locale.US, "%.2f", areaSqm),
+                    openingsDeductInput = "",
+                    lastResult = null,
+                    disclaimerAccepted = false
                 )
             }
         }
-        _materials.update { it.copy(lastResult = estimate, disclaimerAccepted = false) }
+    }
+
+    fun setDecorZoneLabel(v: String) = _decorEstimator.update { it.copy(zoneLabel = v.take(60)) }
+    fun setDecorAreaModeDirect(direct: Boolean) = _decorEstimator.update { it.copy(areaModeDirect = direct) }
+    fun setDecorDirectArea(v: String) = _decorEstimator.update { it.copy(directAreaInput = v) }
+    fun setDecorLength(v: String) = _decorEstimator.update { it.copy(lengthInput = v) }
+    fun setDecorHeight(v: String) = _decorEstimator.update { it.copy(heightInput = v) }
+    fun setDecorOpeningsDeduct(v: String) = _decorEstimator.update { it.copy(openingsDeductInput = v) }
+    fun setDecorConsumptionRate(v: String) = _decorEstimator.update { it.copy(consumptionRateInput = v) }
+    fun setDecorCoats(v: String) = _decorEstimator.update { it.copy(coatsInput = v) }
+    fun setDecorThickness(v: String) = _decorEstimator.update { it.copy(thicknessMmInput = v) }
+    fun setDecorWaste(v: String) = _decorEstimator.update { it.copy(wastePercentInput = v) }
+    fun setDecorPackagePrice(v: String) = _decorEstimator.update { it.copy(packagePriceOverrideInput = v) }
+    fun setDecorExtraPrepCost(v: String) = _decorEstimator.update { it.copy(extraPrepCostInput = v) }
+    fun setDecorExtraFinishCost(v: String) = _decorEstimator.update { it.copy(extraFinishCostInput = v) }
+    fun setDecorConsumablesPerSqm(v: String) = _decorEstimator.update { it.copy(consumablesPerSqmInput = v) }
+    fun setDecorLaborPerSqm(v: String) = _decorEstimator.update { it.copy(laborPerSqmInput = v) }
+    fun setDecorProfitMargin(v: String) = _decorEstimator.update { it.copy(profitMarginPercentInput = v) }
+    fun setDecorDisclaimerAccepted(accepted: Boolean) = _decorEstimator.update { it.copy(disclaimerAccepted = accepted) }
+
+    fun toggleDecorStage(stageId: String) {
+        _decorEstimator.update { st ->
+            st.copy(
+                customStages = st.customStages.map { s ->
+                    if (s.id == stageId && !s.isPrimaryMaterial) s.copy(enabled = !s.enabled) else s
+                },
+                lastResult = null
+            )
+        }
+    }
+
+    fun calculateDecorEstimate(product: DecorProduct, currency: String): String? {
+        val st = _decorEstimator.value
+        val grossArea = if (st.areaModeDirect) {
+            parseArabicDecimal(st.directAreaInput) ?: 0.0
+        } else {
+            val l = parseArabicDecimal(st.lengthInput) ?: 0.0
+            val h = parseArabicDecimal(st.heightInput) ?: 0.0
+            l * h
+        }
+        if (grossArea <= 0.0) return "يرجى إدخال المساحة أو الأبعاد (الطول × الارتفاع)"
+
+        val deduct = (parseArabicDecimal(st.openingsDeductInput) ?: 0.0).coerceAtLeast(0.0)
+        if (deduct >= grossArea) return "مساحة خصم الفتحات أكبر من أو تساوي المساحة الكلية"
+
+        val netArea = max(0.01, grossArea - deduct)
+        val rateOverride = parseArabicDecimal(st.consumptionRateInput)
+            ?: return "يرجى إدخال معدل استهلاك صالح"
+        if (rateOverride <= 0.0) return "معدل الاستهلاك يجب أن يكون أكبر من صفر"
+
+        val coats = (parseArabicDecimal(st.coatsInput)?.toInt() ?: product.coats).coerceIn(1, 10)
+        val thickness = (parseArabicDecimal(st.thicknessMmInput) ?: product.thicknessMm).coerceAtLeast(0.0)
+        val waste = (parseArabicDecimal(st.wastePercentInput) ?: product.defaultWastePercent).coerceIn(0.0, 50.0)
+
+        val pkgPriceOverride = parseArabicDecimal(st.packagePriceOverrideInput)
+        val costInputs = DecorCostInputs(
+            currency = currency,
+            primaryPackagePriceOverride = pkgPriceOverride,
+            extraPrepCost = (parseArabicDecimal(st.extraPrepCostInput) ?: 0.0).coerceAtLeast(0.0),
+            extraFinishCost = (parseArabicDecimal(st.extraFinishCostInput) ?: 0.0).coerceAtLeast(0.0),
+            consumablesPerSqm = (parseArabicDecimal(st.consumablesPerSqmInput) ?: 0.0).coerceAtLeast(0.0),
+            laborPerSqm = (parseArabicDecimal(st.laborPerSqmInput) ?: 0.0).coerceAtLeast(0.0),
+            profitMarginPercent = (parseArabicDecimal(st.profitMarginPercentInput) ?: 20.0).coerceIn(0.0, 200.0)
+        )
+
+        val result = DecorCalculationEngine.estimateProduct(
+            product = product,
+            netAreaSqm = netArea,
+            zoneLabel = st.zoneLabel,
+            consumptionRateOverride = rateOverride,
+            coatsOverride = coats,
+            thicknessMmOverride = thickness,
+            wastePercentOverride = waste,
+            customStages = st.customStages.ifEmpty { product.stages },
+            costInputs = costInputs
+        )
+        _decorEstimator.update { it.copy(lastResult = result, disclaimerAccepted = false) }
         return null
+    }
+
+    fun toProjectMaterialEstimate(res: DecorEstimationResult): MaterialEstimate {
+        val cb = res.costBreakdown
+        val moneyFmt = { v: Double ->
+            if (cb.currency == "USD") String.format(Locale.US, "%,.2f", v)
+            else NumberFormat.getNumberInstance(Locale.US).format(v.toLong())
+        }
+        val zoneSuffix = if (res.zoneLabel.isNotBlank()) " • ${res.zoneLabel}" else ""
+        val stagesText = res.stageResults.joinToString(" ← ") {
+            "${it.titleAr} (${it.packagesRequired} عبوة)"
+        }
+        return MaterialEstimate(
+            categoryKey = res.systemType.id,
+            title = "${res.productName}$zoneSuffix",
+            summary = "مساحة ${String.format(Locale.US, "%.2f", res.netAreaSqm)} م² | ${res.coats} طبقة | هالك ${res.wastePercent.toInt()}% | ${String.format(Locale.US, "%.2f", res.totalQuantityWithWaste)} ${res.quantityUnit} (${res.packagesRequired} عبوة × ${res.packageSize} ${res.packageUnit}) | السعر النهائي: ${moneyFmt(cb.finalClientPrice)} ${cb.currency}",
+            primaryLabel = "عدد العبوات المطلوبة (+هالك ${res.wastePercent.toInt()}%)",
+            primaryValue = "${res.packagesRequired} عبوة",
+            zoneLabel = res.zoneLabel,
+            manufacturer = res.manufacturer,
+            systemName = res.systemType.titleAr,
+            areaSqm = res.netAreaSqm,
+            consumptionDisplay = res.consumptionDisplay,
+            coats = res.coats,
+            wastePercent = res.wastePercent,
+            packagesRequired = res.packagesRequired,
+            packageUnit = "${res.packageSize} ${res.packageUnit}",
+            materialCost = cb.primaryMaterialCost,
+            prepCost = cb.prepMaterialCost,
+            finishCost = cb.finishProtectionCost,
+            consumablesCost = cb.consumablesCost,
+            laborCost = cb.laborCost,
+            profitAmount = cb.profitAmount,
+            finalClientPrice = cb.finalClientPrice,
+            costPerSqm = cb.clientPricePerSqm,
+            currency = cb.currency,
+            tdsSource = "${res.tdsSource} (${res.tdsUpdatedDate})",
+            confidenceLabel = res.confidence.labelAr,
+            stagesSummary = stagesText
+        )
     }
 
     // --- 3. Pythagoras ---
@@ -573,16 +551,18 @@ class ToolsViewModel : ViewModel() {
         if (totalLen <= 0.0) return "يرجى إضافة طول جدار واحد على الأقل"
         val area = totalLen * h
         val item = RoomMeasurement(
-            type = "جدار",
+            type = "جدار مفرد",
             length = totalLen,
             width = h,
-            height = 0.0,
+            height = h,
             count = 1,
             area = area,
-            label = "مجموع ${st.lengths.size} جدران"
+            label = "مجموع ${st.lengths.size} جدران",
+            trade = _fullHouse.value.decorSystem.titleAr,
+            floor = _fullHouse.value.floorLabel,
+            surfaceTypeCode = DecorSurfaceType.SINGLE_WALL.code
         )
         _fullHouse.update { it.copy(rooms = listOf(item) + it.rooms) }
-        // Clear lengths automatically after transfer to prevent accidental double-counting
         _quickWall.update { it.copy(lengths = emptyList(), currentLengthInput = "") }
         return null
     }
@@ -592,7 +572,7 @@ class ToolsViewModel : ViewModel() {
     fun setStakeTarget(v: String) = _stakeOut.update { it.copy(targetMetersInput = v) }
     fun setStakeSliderCm(cm: Float) = _stakeOut.update { it.copy(manualSliderCm = cm) }
 
-    // --- 6. Auto-Scaled CAD Sketch → BOQ Engine ---
+    // --- 6. Auto-Scaled CAD Sketch → Decor BOQ Engine ---
     fun addSketchLine(line: SketchLine) = _sketch.update { it.copy(lines = it.lines + line) }
     fun undoSketchLine() = _sketch.update { it.copy(lines = it.lines.dropLast(1)) }
     fun clearSketch() = _sketch.update { it.copy(lines = emptyList()) }
@@ -602,10 +582,6 @@ class ToolsViewModel : ViewModel() {
     fun setSketchHeight(v: String) = _sketch.update { it.copy(ceilingHeightInput = v) }
     fun setSketchOpeningsDeduct(v: String) = _sketch.update { it.copy(openingsDeductInput = v) }
 
-    /**
-     * Reconstructs exact proportional coordinates from every line's direction & real meter length,
-     * centering and scaling the entire floorplan neatly inside [0.10 .. 0.90].
-     */
     fun autoScaleSketch(): Boolean {
         val lines = _sketch.value.lines
         if (lines.isEmpty()) return false
@@ -659,7 +635,7 @@ class ToolsViewModel : ViewModel() {
         return true
     }
 
-    fun transferSketchToFullHouse(includeCeiling: Boolean, trade: String = "عام"): String? {
+    fun transferSketchToFullHouse(includeCeiling: Boolean, decorSystem: DecorSystemType = DecorSystemType.INTERIOR_PAINT): String? {
         val st = _sketch.value
         if (st.lines.isEmpty()) return "ارسم ضلعاً واحداً على الأقل أولاً"
         val metrics = st.computeMetrics()
@@ -680,7 +656,8 @@ class ToolsViewModel : ViewModel() {
             count = 1,
             area = area,
             label = label,
-            trade = trade
+            trade = decorSystem.titleAr,
+            floor = _fullHouse.value.floorLabel
         )
         _fullHouse.update { it.copy(rooms = listOf(item) + it.rooms) }
         return null
@@ -689,14 +666,16 @@ class ToolsViewModel : ViewModel() {
     fun addWallFromPhoto(length: Double, height: Double, label: String) {
         if (length <= 0.0 || height <= 0.0) return
         val item = RoomMeasurement(
-            type = "جدار",
+            type = "جدار مفرد",
             length = length,
             width = height,
             height = height,
             count = 1,
             area = length * height,
             label = label.trim().ifBlank { "جدار من الصورة" },
-            trade = _fullHouse.value.roomTrade
+            trade = _fullHouse.value.decorSystem.titleAr,
+            floor = _fullHouse.value.floorLabel,
+            surfaceTypeCode = DecorSurfaceType.SINGLE_WALL.code
         )
         _fullHouse.update { it.copy(rooms = listOf(item) + it.rooms) }
     }

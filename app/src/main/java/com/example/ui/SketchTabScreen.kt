@@ -65,7 +65,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.data.MaterialCategory
+import com.example.decor.DecorSystemType
 import com.example.data.ProjectDocument
 import com.example.data.SketchLine
 import com.example.data.parseArabicDecimal
@@ -96,7 +96,7 @@ fun SketchTabScreen(
     onSetHeight: (String) -> Unit,
     onSetOpeningsDeduct: (String) -> Unit,
     onTransferToFullHouse: (includeCeiling: Boolean) -> String?,
-    onSendAreaToMaterials: (areaSqm: Double, zoneLabel: String, category: MaterialCategory) -> Unit,
+    onSendAreaToMaterials: (areaSqm: Double, zoneLabel: String, systemType: DecorSystemType) -> Unit,
     onLoadProjectSketch: (List<SketchLine>) -> Unit,
     onSaveSketchToProject: (String) -> Unit,
     onShowMessage: (String) -> Unit
@@ -686,13 +686,13 @@ fun SketchTabScreen(
                         OutlinedButton(
                             onClick = {
                                 if (m.floorAreaSqm <= 0.01) {
-                                    onShowMessage("ارسم 3 أضلاع على الأقل لحساب مساحة الأرضية")
+                                    onShowMessage("ارسم 3 أضلاع على الأقل لحساب مساحة السقف")
                                 } else {
                                     showBoqGeneratorDialog = false
                                     onSendAreaToMaterials(
                                         m.floorAreaSqm,
-                                        sketchState.roomName.ifBlank { "أرضية المخطط" },
-                                        MaterialCategory.TILE
+                                        sketchState.roomName.ifBlank { "سقف المخطط" },
+                                        DecorSystemType.GYPSUM_DECOR
                                     )
                                 }
                             },
@@ -701,7 +701,7 @@ fun SketchTabScreen(
                         ) {
                             Icon(Icons.Default.Inventory2, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("كاشي الأرضية", style = MaterialTheme.typography.labelSmall)
+                            Text("جبس السقف", style = MaterialTheme.typography.labelSmall)
                         }
                         OutlinedButton(
                             onClick = {
@@ -712,7 +712,7 @@ fun SketchTabScreen(
                                     onSendAreaToMaterials(
                                         m.wallsNetSqm,
                                         sketchState.roomName.ifBlank { "جدران المخطط" },
-                                        MaterialCategory.PAINT
+                                        DecorSystemType.MARMORINO_CLASSICO
                                     )
                                 }
                             },
@@ -721,7 +721,7 @@ fun SketchTabScreen(
                         ) {
                             Icon(Icons.Default.Inventory2, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("صبغ/مواد الجدران", style = MaterialTheme.typography.labelSmall)
+                            Text("ديكور/صبغ الجدران", style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }

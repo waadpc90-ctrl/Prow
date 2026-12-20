@@ -3,7 +3,7 @@ package com.example.ui.tools
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,19 +20,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -61,21 +61,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.DeductionMode
 import com.example.data.ProjectDocument
+import com.example.decor.DecorProduct
+import com.example.decor.DecorSurfaceType
+import com.example.decor.DecorSystemType
 import com.example.ui.components.LaserInputField
 import com.example.ui.components.ProjectSelectorDropdown
-import com.example.ui.components.SegmentedToggleRow
 import com.example.ui.components.ToolHeaderBar
 import com.example.ui.components.normalizeNumericInput
 import com.example.ui.theme.DigitalDisplayStyle
 import com.example.ui.theme.DigitalTechnicalStyle
 import com.example.ui.theme.LocalWadeColors
-import com.example.viewmodel.FullHouseMode
 import com.example.viewmodel.FullHouseUiState
 import com.example.viewmodel.ToolsViewModel
 import java.text.NumberFormat
@@ -87,7 +89,9 @@ fun FullHouseToolSheet(
     toolsVm: ToolsViewModel,
     currency: String,
     projects: List<ProjectDocument>,
+    catalogProducts: List<DecorProduct>,
     onSnipeLaser: () -> Double?,
+    onEstimateSystemArea: (systemTitle: String, areaSqm: Double, matchingProduct: DecorProduct?) -> Unit,
     onSaveToProject: (String) -> Unit,
     onShowMessage: (String) -> Unit,
     onClose: () -> Unit
@@ -104,8 +108,16 @@ fun FullHouseToolSheet(
     var showResetDialog by remember { mutableStateOf(false) }
     var showOverwriteDialog by remember { mutableStateOf(false) }
     var showDeductionMenu by remember { mutableStateOf(false) }
+    var showProductMenu by remember { mutableStateOf(false) }
     val numberFmt = remember { NumberFormat.getNumberInstance(Locale.US) }
-    val tradeTags = remember { listOf("عام", "لبخ", "سيراميك", "صبغ", "بناء", "جبس") }
+    val quickFloors = remember { listOf("الطابق الأرضي", "الطابق الأول", "الطابق الثاني", "الواجهة", "السطح") }
+
+    val productsForSelectedSystem = remember(catalogProducts, state.decorSystem) {
+        catalogProducts.filter { it.systemType == state.decorSystem }
+    }
+    val netBySystem = remember(state.rooms, state.openings, state.deductionMode) {
+        state.netAreaBySystem()
+    }
 
     fun snipeInto(setter: (String) -> Unit) {
         val v = onSnipeLaser()
@@ -122,7 +134,7 @@ fun FullHouseToolSheet(
             .imePadding()
     ) {
         ToolHeaderBar(
-            title = stringResource(R.string.tool_full_house),
+            title = "ذرعة الديكورات والمساحات",
             accentColor = wade.neonCyan,
             onClose = onClose,
             trailingContent = {
@@ -156,130 +168,223 @@ fun FullHouseToolSheet(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // 1. SURFACE GEOMETRY SELECTOR (14 Decorative Geometries)
             item {
-                val modes = FullHouseMode.entries
-                val activeAccent = when (state.mode) {
-                    FullHouseMode.ROOM_WITH_CEILING -> wade.neonCyan
-                    FullHouseMode.ROOM_WALLS_ONLY -> wade.dataYellow
-                    FullHouseMode.SINGLE_WALL -> wade.cyberBlue
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "نوع السطح / العنصر الديكوري (14 نموذجاً هندسياً):",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = wade.neonCyan
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        DecorSurfaceType.entries.forEach { surface ->
+                            val selected = state.surfaceType == surface
+                            FilterChip(
+                                selected = selected,
+                                onClick = { toolsVm.setFhSurfaceType(surface) },
+                                label = { Text(surface.labelAr, style = MaterialTheme.typography.labelSmall) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = wade.neonCyan,
+                                    selectedLabelColor = Color(0xFF0B111E)
+                                ),
+                                modifier = Modifier.testTag("fh_surface_${surface.code}")
+                            )
+                        }
+                    }
                 }
-                SegmentedToggleRow(
-                    options = listOf("غرفة + سقف", "جدران فقط", "جدار / قاطع"),
-                    selectedIndex = modes.indexOf(state.mode),
-                    onSelect = { toolsVm.setFhMode(modes[it]) },
-                    activeColor = activeAccent
-                )
             }
 
-            // ADD ROOM / WALL CARD
+            // 2. ADD DECORATIVE SURFACE CARD
             item {
-                val isSingleWall = state.mode == FullHouseMode.SINGLE_WALL
-                val accent = when (state.mode) {
-                    FullHouseMode.ROOM_WITH_CEILING -> wade.neonCyan
-                    FullHouseMode.ROOM_WALLS_ONLY -> wade.dataYellow
-                    FullHouseMode.SINGLE_WALL -> wade.cyberBlue
-                }
-                val titleText = when (state.mode) {
-                    FullHouseMode.ROOM_WITH_CEILING -> "قياسات الغرفة (جدران + سقف)"
-                    FullHouseMode.ROOM_WALLS_ONLY -> "قياسات الغرفة (جدران فقط بدون سقف)"
-                    FullHouseMode.SINGLE_WALL -> "قياسات الجدار / القاطع المفرد"
-                }
+                val st = state.surfaceType
                 Surface(
                     shape = RoundedCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.surfaceContainer,
-                    border = BorderStroke(1.dp, accent.copy(alpha = 0.25f)),
+                    border = BorderStroke(1.dp, wade.neonCyan.copy(alpha = 0.28f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(
-                            text = titleText,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = accent
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = st.labelAr,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = wade.neonCyan
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = wade.neonCyan.copy(alpha = 0.14f)
+                            ) {
+                                Text(
+                                    text = st.geometryHint,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = wade.neonCyan,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
 
-                        OutlinedTextField(
-                            value = state.roomLabel,
-                            onValueChange = toolsVm::setFhRoomLabel,
-                            placeholder = { Text("اسم الغرفة أو المنطقة (مثال: الصالة، المطبخ، الواجهة)") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("fh_room_label_input")
-                        )
-
+                        // Floor quick chips + Room input (supports multi-floor & multi-finish per room)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            tradeTags.forEach { tag ->
+                            quickFloors.forEach { fl ->
                                 FilterChip(
-                                    selected = state.roomTrade == tag,
-                                    onClick = { toolsVm.setFhRoomTrade(tag) },
-                                    label = { Text(tag, style = MaterialTheme.typography.labelSmall) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = accent,
-                                        selectedLabelColor = if (accent == wade.dataYellow) Color(0xFF0B111E) else Color.White
-                                    )
+                                    selected = state.floorLabel == fl,
+                                    onClick = { toolsVm.setFhFloorLabel(fl) },
+                                    label = { Text(fl, style = MaterialTheme.typography.labelSmall) }
                                 )
                             }
                         }
 
-                        if (!isSingleWall) {
-                            LaserInputField(
-                                value = state.fixedHeight,
-                                onValueChange = toolsVm::setFhHeight,
-                                placeholder = "الارتفاع الثابت (H)",
-                                onSnipeClick = { snipeInto(toolsVm::setFhHeight) },
-                                accentColor = wade.cyberBlue,
-                                testTagPrefix = "fh_height"
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = state.floorLabel,
+                                onValueChange = toolsVm::setFhFloorLabel,
+                                placeholder = { Text("الطابق") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(0.9f)
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                LaserInputField(
-                                    value = state.roomLength,
-                                    onValueChange = toolsVm::setFhRoomLength,
-                                    placeholder = "الطول (L)",
-                                    onSnipeClick = { snipeInto(toolsVm::setFhRoomLength) },
-                                    modifier = Modifier.weight(1f),
-                                    testTagPrefix = "fh_len"
-                                )
-                                LaserInputField(
-                                    value = state.roomWidth,
-                                    onValueChange = toolsVm::setFhRoomWidth,
-                                    placeholder = "العرض (W)",
-                                    onSnipeClick = { snipeInto(toolsVm::setFhRoomWidth) },
-                                    modifier = Modifier.weight(1f),
-                                    testTagPrefix = "fh_wid"
+                            OutlinedTextField(
+                                value = state.roomLabel,
+                                onValueChange = toolsVm::setFhRoomLabel,
+                                placeholder = { Text("الغرفة / الجدار (مثال: جدار TV)") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1.4f)
+                                    .testTag("fh_room_label_input")
+                            )
+                        }
+
+                        // Decorative Finish System Chips (15 Specialized Systems — supports multiple finishes in 1 room)
+                        Text(
+                            text = "نظام التشطيب الديكوري لهذا السطح (يمكن إضافة أكثر من تشطيب للغرفة):",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            DecorSystemType.entries.forEach { sys ->
+                                val active = state.decorSystem == sys
+                                FilterChip(
+                                    selected = active,
+                                    onClick = {
+                                        val firstProd = catalogProducts.firstOrNull { it.systemType == sys }
+                                        toolsVm.setFhDecorSystem(sys, firstProd?.name ?: "")
+                                    },
+                                    label = { Text(sys.titleAr, style = MaterialTheme.typography.labelSmall) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = wade.dataYellow,
+                                        selectedLabelColor = Color(0xFF0B111E)
+                                    ),
+                                    modifier = Modifier.testTag("fh_sys_${sys.id}")
                                 )
                             }
-                        } else {
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                LaserInputField(
-                                    value = state.wallLength,
-                                    onValueChange = toolsVm::setFhWallLength,
-                                    placeholder = "الطول (L)",
-                                    onSnipeClick = { snipeInto(toolsVm::setFhWallLength) },
-                                    modifier = Modifier.weight(1f),
-                                    testTagPrefix = "fh_wall_len"
-                                )
-                                LaserInputField(
-                                    value = state.wallWidth,
-                                    onValueChange = toolsVm::setFhWallWidth,
-                                    placeholder = "العرض / الارتفاع",
-                                    onSnipeClick = { snipeInto(toolsVm::setFhWallWidth) },
-                                    modifier = Modifier.weight(1f),
-                                    testTagPrefix = "fh_wall_wid"
-                                )
+                        }
+
+                        // Optional Product Selector for the chosen finish system
+                        if (productsForSelectedSystem.isNotEmpty()) {
+                            Box {
+                                Surface(
+                                    onClick = { showProductMenu = true },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    border = BorderStroke(1.dp, wade.glassBorder),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(horizontal = 12.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = state.selectedProductName.ifBlank {
+                                                productsForSelectedSystem.first().name
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = wade.dataYellow
+                                        )
+                                        Text(
+                                            text = "تغيير المنتج",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.outline
+                                        )
+                                    }
+                                }
+                                DropdownMenu(
+                                    expanded = showProductMenu,
+                                    onDismissRequest = { showProductMenu = false }
+                                ) {
+                                    productsForSelectedSystem.forEach { prod ->
+                                        DropdownMenuItem(
+                                            text = { Text("${prod.name} — ${prod.manufacturer}") },
+                                            onClick = {
+                                                toolsVm.setFhProductName(prod.name)
+                                                showProductMenu = false
+                                            }
+                                        )
+                                    }
+                                }
                             }
+                        }
+
+                        // Dynamic Geometry Inputs
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            LaserInputField(
+                                value = state.dim1Input,
+                                onValueChange = toolsVm::setFhDim1,
+                                placeholder = st.dim1Label,
+                                onSnipeClick = { snipeInto(toolsVm::setFhDim1) },
+                                modifier = Modifier.weight(1f),
+                                testTagPrefix = "fh_dim1"
+                            )
+                            LaserInputField(
+                                value = state.dim2Input,
+                                onValueChange = toolsVm::setFhDim2,
+                                placeholder = st.dim2Label,
+                                onSnipeClick = { snipeInto(toolsVm::setFhDim2) },
+                                modifier = Modifier.weight(1f),
+                                testTagPrefix = "fh_dim2"
+                            )
+                        }
+
+                        if (st.dim3Label != null) {
+                            LaserInputField(
+                                value = state.dim3Input,
+                                onValueChange = toolsVm::setFhDim3,
+                                placeholder = st.dim3Label,
+                                onSnipeClick = { snipeInto(toolsVm::setFhDim3) },
+                                accentColor = wade.cyberBlue,
+                                testTagPrefix = "fh_dim3"
+                            )
                         }
 
                         MultiplierRow(
-                            label = "العدد (تكرار نفس القياس):",
+                            label = "العدد (تكرار نفس العنصر الديكوري):",
                             value = state.multiplier,
                             onValueChange = toolsVm::setFhMultiplier,
                             accentColor = wade.cyberBlue
@@ -299,13 +404,79 @@ fun FullHouseToolSheet(
                         ) {
                             Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("إضافة للجدول", style = MaterialTheme.typography.labelLarge)
+                            Text("إضافة السطح للذرعة", style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
             }
 
-            // OPENINGS DEDUCTION CARD
+            // 3. INDEPENDENT NET AREA PER FINISH SYSTEM (Requirement #2 & #5)
+            if (netBySystem.isNotEmpty()) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        border = BorderStroke(1.dp, wade.dataYellow.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "المساحات الصافية المستقلة لكل نوع تشطيب:",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = wade.dataYellow
+                            )
+                            netBySystem.forEach { (sysTitle, sysNetArea) ->
+                                val matchingSys = DecorSystemType.entries.firstOrNull { it.titleAr == sysTitle }
+                                val matchingProd = matchingSys?.let { s ->
+                                    catalogProducts.firstOrNull { it.systemType == s }
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    border = BorderStroke(1.dp, wade.glassBorder),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = sysTitle,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Text(
+                                                text = "صافي: ${String.format(Locale.US, "%.2f", sysNetArea)} m²",
+                                                style = DigitalTechnicalStyle,
+                                                color = wade.successGreen
+                                            )
+                                        }
+                                        OutlinedButton(
+                                            onClick = { onEstimateSystemArea(sysTitle, sysNetArea, matchingProd) },
+                                            shape = RoundedCornerShape(10.dp),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                            modifier = Modifier.height(48.dp)
+                                        ) {
+                                            Icon(Icons.Default.Calculate, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text("تخمين المواد", style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 4. OPENINGS DEDUCTION CARD
             item {
                 Surface(
                     shape = RoundedCornerShape(20.dp),
@@ -323,7 +494,7 @@ fun FullHouseToolSheet(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "الفتحات (خصم)",
+                                text = "خصم الأبواب والشبابيك والفتحات",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = wade.errorRed
                             )
@@ -338,7 +509,7 @@ fun FullHouseToolSheet(
                                     Text(
                                         text = state.deductionMode.label,
                                         style = MaterialTheme.typography.labelSmall,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp)
                                     )
                                 }
                                 DropdownMenu(
@@ -405,24 +576,19 @@ fun FullHouseToolSheet(
                 }
             }
 
-            // SESSION LOG
+            // 5. SESSION LOG
             if (state.rooms.isNotEmpty() || state.openings.isNotEmpty()) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "سجل البنود الحالية (${state.rooms.size + state.openings.size})",
+                            text = "سجل العناصر الديكورية الحالية (${state.rooms.size + state.openings.size})",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.outline
                         )
                         state.rooms.forEachIndexed { idx, r ->
                             val multTxt = if (r.count > 1) " (×${r.count})" else ""
-                            val dimTxt = if (r.type.startsWith("مخطط")) {
-                                "محيط ${r.length}m"
-                            } else {
-                                "${r.length}×${r.width}"
-                            }
                             LogItemRow(
-                                label = "${r.displayName()} ($dimTxt)$multTxt",
+                                label = "${r.displayName()} — ${r.type}$multTxt",
                                 value = "+${String.format(Locale.US, "%.2f", r.area)} m²",
                                 color = wade.neonCyan,
                                 onDelete = { toolsVm.removeRoomAt(idx) }
@@ -460,7 +626,7 @@ fun FullHouseToolSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "الصافي النهائي:",
+                        text = "الصافي النهائي للديكورات:",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -476,7 +642,7 @@ fun FullHouseToolSheet(
                     }
                 }
 
-                // Price + Total Cost row
+                // Unit Price + Total Cost Row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -485,7 +651,7 @@ fun FullHouseToolSheet(
                     Row(
                         modifier = Modifier
                             .weight(1f)
-                            .height(46.dp)
+                            .height(48.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(wade.inputSurface)
                             .padding(horizontal = 10.dp),
@@ -526,7 +692,7 @@ fun FullHouseToolSheet(
                         shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         border = BorderStroke(1.dp, wade.dataYellow.copy(alpha = 0.35f)),
-                        modifier = Modifier.height(46.dp)
+                        modifier = Modifier.height(48.dp)
                     ) {
                         Box(
                             contentAlignment = Alignment.Center,
@@ -647,11 +813,11 @@ fun FullHouseToolSheet(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        if (toolsVm.undoLastRoom()) onShowMessage("تم حذف آخر غرفة/جدار")
-                        else onShowMessage("لا توجد غرف أو جدران للحذف")
+                        if (toolsVm.undoLastRoom()) onShowMessage("تم حذف آخر عنصر ديكوري")
+                        else onShowMessage("لا توجد عناصر للحذف")
                         showUndoDialog = false
                     }
-                ) { Text("حذف آخر غرفة/جدار") }
+                ) { Text("حذف آخر عنصر") }
             },
             dismissButton = {
                 TextButton(
@@ -669,7 +835,7 @@ fun FullHouseToolSheet(
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
             title = { Text("مسح كافة القياسات؟") },
-            text = { Text("سيتم تصفير الغرف والفتحات الحالية في شاشة الذرعة.") },
+            text = { Text("سيتم تصفير العناصر والفتحات الحالية في شاشة الذرعة.") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -761,19 +927,19 @@ private fun LogItemRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .padding(horizontal = 12.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(text = label, style = MaterialTheme.typography.bodySmall, color = color, modifier = Modifier.weight(1f))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(text = value, style = DigitalTechnicalStyle, color = color)
-                IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = onDelete) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = stringResource(R.string.action_delete),
                         tint = wade.errorRed.copy(alpha = 0.8f),
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }

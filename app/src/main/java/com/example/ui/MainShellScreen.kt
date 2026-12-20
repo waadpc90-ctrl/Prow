@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Draw
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -80,6 +81,8 @@ import com.example.data.parseArabicDecimal
 import com.example.data.signOutUser
 import com.example.hardware.BleConnectionStatus
 import com.example.hardware.LaserHardwareState
+import com.example.ui.decor.DecorCatalogTabScreen
+import com.example.ui.decor.DecorComparisonSheet
 import com.example.ui.theme.DigitalDisplayStyle
 import com.example.ui.theme.LocalWadeColors
 import com.example.ui.tools.FullHouseToolSheet
@@ -88,6 +91,7 @@ import com.example.ui.tools.PythagorasToolSheet
 import com.example.ui.tools.QuickWallToolSheet
 import com.example.ui.tools.SpiritLevelToolSheet
 import com.example.ui.tools.StakeOutToolSheet
+import com.example.viewmodel.DecorCatalogViewModel
 import com.example.viewmodel.HardwareViewModel
 import com.example.viewmodel.ProjectsViewModel
 import com.example.viewmodel.ToolsViewModel
@@ -122,6 +126,15 @@ fun MainShellScreen(
             }
         }
     )
+    val catalogVm: DecorCatalogViewModel = viewModel(
+        key = "decor_catalog_vm",
+        factory = viewModelFactory {
+            initializer {
+                val app = checkNotNull(this[APPLICATION_KEY])
+                DecorCatalogViewModel(app)
+            }
+        }
+    )
     val toolsVm: ToolsViewModel = viewModel(key = "tools_$currentUserId")
 
     val settings by hardwareVm.settings.collectAsStateWithLifecycle()
@@ -130,8 +143,15 @@ fun MainShellScreen(
     val selectedProjectId by projectsVm.selectedProjectId.collectAsStateWithLifecycle()
     val notesState by projectsVm.selectedProjectNotes.collectAsStateWithLifecycle()
 
+    val catalogProducts by catalogVm.products.collectAsStateWithLifecycle()
+    val catalogTemplates by catalogVm.templates.collectAsStateWithLifecycle()
+    val catalogFilter by catalogVm.selectedSystemFilter.collectAsStateWithLifecycle()
+    val catalogSearch by catalogVm.searchQuery.collectAsStateWithLifecycle()
+    val compareIds by catalogVm.compareProductIds.collectAsStateWithLifecycle()
+    val compareAreaInput by catalogVm.compareAreaInput.collectAsStateWithLifecycle()
+
     val fullHouseState by toolsVm.fullHouse.collectAsStateWithLifecycle()
-    val materialsState by toolsVm.materials.collectAsStateWithLifecycle()
+    val decorEstimatorState by toolsVm.decorEstimator.collectAsStateWithLifecycle()
     val pythState by toolsVm.pythagoras.collectAsStateWithLifecycle()
     val quickWallState by toolsVm.quickWall.collectAsStateWithLifecycle()
     val stakeOutState by toolsVm.stakeOut.collectAsStateWithLifecycle()
@@ -161,7 +181,7 @@ fun MainShellScreen(
         }
     }
 
-    // SAF JSON Backup Export & Import (zero storage permissions!)
+    // SAF JSON Project Backup Export & Import
     val exportBackupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
@@ -173,7 +193,7 @@ fun MainShellScreen(
                             context.contentResolver.openOutputStream(uri)?.use { out ->
                                 out.write(json.toByteArray(Charsets.UTF_8))
                             }
-                            showToast("تم حفظ النسخة الاحتياطية بنجاح")
+                            showToast("تم حفظ النسخة الاحتياطية للمشاريع بنجاح")
                         } catch (_: Exception) {
                             showToast("تعذر كتابة الملف")
                         }
@@ -194,6 +214,40 @@ fun MainShellScreen(
                 }
             } catch (_: Exception) {
                 showToast("تعذر قراءة ملف النسخة الاحتياطية")
+            }
+        }
+    }
+
+    // SAF JSON Product Catalog Export & Import (Requirement #4)
+    val exportCatalogLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val json = catalogVm.exportCatalogJson()
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(json.toByteArray(Charsets.UTF_8))
+                }
+                showToast("تم تصدير قاعدة بيانات المنتجات والقوالب بنجاح")
+            } catch (_: Exception) {
+                showToast("تعذر تصدير قاعدة بيانات المنتجات")
+            }
+        }
+    }
+
+    val importCatalogLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val jsonText = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                if (!jsonText.isNullOrBlank()) {
+                    catalogVm.importCatalogJson(jsonText)
+                        .onSuccess { count -> showToast("تم استيراد $count منتج إلى قاعدة البيانات") }
+                        .onFailure { err -> showToast(err.localizedMessage ?: "ملف قاعدة البيانات غير صالح") }
+                }
+            } catch (_: Exception) {
+                showToast("تعذر قراءة ملف قاعدة البيانات")
             }
         }
     }
@@ -259,16 +313,22 @@ fun MainShellScreen(
                             modifier = Modifier.fillMaxHeight()
                         ) {
                             NavigationRailItem(
-                                selected = currentTab == AppTab.SKETCH,
-                                onClick = { currentTab = AppTab.SKETCH },
-                                icon = { Icon(Icons.Default.Draw, contentDescription = null) },
-                                label = { Text(stringResource(R.string.tab_sketch)) }
-                            )
-                            NavigationRailItem(
                                 selected = currentTab == AppTab.HOME,
                                 onClick = { currentTab = AppTab.HOME },
                                 icon = { Icon(Icons.Default.Dashboard, contentDescription = null) },
                                 label = { Text(stringResource(R.string.tab_home)) }
+                            )
+                            NavigationRailItem(
+                                selected = currentTab == AppTab.CATALOG,
+                                onClick = { currentTab = AppTab.CATALOG },
+                                icon = { Icon(Icons.Default.Inventory2, contentDescription = null) },
+                                label = { Text(stringResource(R.string.tab_catalog)) }
+                            )
+                            NavigationRailItem(
+                                selected = currentTab == AppTab.SKETCH,
+                                onClick = { currentTab = AppTab.SKETCH },
+                                icon = { Icon(Icons.Default.Draw, contentDescription = null) },
+                                label = { Text(stringResource(R.string.tab_sketch)) }
                             )
                             NavigationRailItem(
                                 selected = currentTab == AppTab.CAMERA,
@@ -290,6 +350,29 @@ fun MainShellScreen(
                                 onDeleteProject = { proj -> projectsVm.deleteProject(proj.id) },
                                 onOpenTool = { tool -> activeTool = tool }
                             )
+                            AppTab.CATALOG -> DecorCatalogTabScreen(
+                                products = catalogProducts,
+                                selectedFilter = catalogFilter,
+                                searchQuery = catalogSearch,
+                                compareIds = compareIds,
+                                currency = settings.currency,
+                                onSelectFilter = catalogVm::setSystemFilter,
+                                onSearchChange = catalogVm::setSearchQuery,
+                                onToggleCompare = { pid ->
+                                    val err = catalogVm.toggleCompareProduct(pid)
+                                    if (err != null) showToast(err)
+                                },
+                                onOpenCompareSheet = { activeTool = EngineeringTool.COMPARE },
+                                onEstimateWithProduct = { prod ->
+                                    toolsVm.selectDecorProduct(prod, settings.currency)
+                                    activeTool = EngineeringTool.MATERIALS
+                                },
+                                onUpsertProduct = catalogVm::upsertProduct,
+                                onDeleteProduct = { pid -> catalogVm.deleteProduct(pid) },
+                                onExportCatalogJson = { exportCatalogLauncher.launch("wade_decor_catalog.json") },
+                                onImportCatalogJson = { importCatalogLauncher.launch(arrayOf("application/json", "text/*")) },
+                                onShowMessage = ::showToast
+                            )
                             AppTab.SKETCH -> SketchTabScreen(
                                 sketchState = sketchState,
                                 projects = projectsList,
@@ -310,8 +393,9 @@ fun MainShellScreen(
                                     }
                                     err
                                 },
-                                onSendAreaToMaterials = { category, areaSqm, zone ->
-                                    toolsVm.prefillMaterialsFromArea(category, areaSqm, zone)
+                                onSendAreaToMaterials = { areaSqm, zone, systemType ->
+                                    val match = catalogVm.findDefaultProductFor(systemType)
+                                    toolsVm.prefillDecorFromArea(areaSqm, zone, match, settings.currency)
                                     activeTool = EngineeringTool.MATERIALS
                                 },
                                 onLoadProjectSketch = toolsVm::loadSketchLines,
@@ -339,7 +423,7 @@ fun MainShellScreen(
             }
         }
 
-        // FULL-SCREEN ENGINEERING TOOL OVERLAYS
+        // FULL-SCREEN SPECIALIZED DECOR TOOL OVERLAYS
         AnimatedVisibility(
             visible = activeTool != null,
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
@@ -351,7 +435,12 @@ fun MainShellScreen(
                     toolsVm = toolsVm,
                     currency = settings.currency,
                     projects = projectsList,
+                    catalogProducts = catalogProducts,
                     onSnipeLaser = hardwareVm::snipeLaserMeasurement,
+                    onEstimateSystemArea = { sysTitle, areaSqm, matchingProduct ->
+                        toolsVm.prefillDecorFromArea(areaSqm, sysTitle, matchingProduct, settings.currency)
+                        activeTool = EngineeringTool.MATERIALS
+                    },
                     onSaveToProject = { pid ->
                         projectsVm.saveFullHouseToProject(
                             projectId = pid,
@@ -368,15 +457,34 @@ fun MainShellScreen(
                     onClose = { activeTool = null }
                 )
                 EngineeringTool.MATERIALS -> MaterialsToolSheet(
-                    state = materialsState,
+                    state = decorEstimatorState,
                     toolsVm = toolsVm,
-                    wastePercent = settings.wastePercent,
+                    currency = settings.currency,
                     projects = projectsList,
+                    catalogProducts = catalogProducts,
+                    templates = catalogTemplates,
                     onSnipeLaser = hardwareVm::snipeLaserMeasurement,
+                    onSaveTemplate = catalogVm::saveTemplate,
                     onSaveMaterialToProject = { proj, estimate ->
                         projectsVm.saveMaterialToProject(proj, estimate)
                     },
                     onShowMessage = ::showToast,
+                    onClose = { activeTool = null }
+                )
+                EngineeringTool.COMPARE -> DecorComparisonSheet(
+                    allProducts = catalogProducts,
+                    selectedProductIds = compareIds,
+                    areaInput = compareAreaInput,
+                    currency = settings.currency,
+                    onAreaChange = catalogVm::setCompareAreaInput,
+                    onToggleProduct = { pid ->
+                        val err = catalogVm.toggleCompareProduct(pid)
+                        if (err != null) showToast(err)
+                    },
+                    onEstimateProduct = { prod, area ->
+                        toolsVm.prefillDecorFromArea(area, prod.systemType.titleAr, prod, settings.currency)
+                        activeTool = EngineeringTool.MATERIALS
+                    },
                     onClose = { activeTool = null }
                 )
                 EngineeringTool.STAKE_OUT -> StakeOutToolSheet(
@@ -410,7 +518,7 @@ fun MainShellScreen(
             }
         }
 
-        // FULL-SCREEN PROJECT VIEWER (BOQ + CHAT NOTES)
+        // FULL-SCREEN PROJECT VIEWER (DECOR BOQ + MATERIALS + COST + PHOTOS)
         AnimatedVisibility(
             visible = activeViewedProject != null,
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
@@ -447,7 +555,7 @@ fun MainShellScreen(
             isOfflineMode = isOfflineMode,
             onCurrencyChange = hardwareVm::setCurrency,
             onWasteChange = hardwareVm::setWastePercent,
-            onExportJsonClick = { exportBackupLauncher.launch("wade_pro_backup.json") },
+            onExportJsonClick = { exportBackupLauncher.launch("wade_pro_decor_backup.json") },
             onImportJsonClick = { importBackupLauncher.launch(arrayOf("application/json", "text/*")) },
             onExportApkClick = { exportApkLauncher.launch("WadePro.apk") },
             onSignInClick = onRequestSignIn,
@@ -539,9 +647,15 @@ private fun WadeTopHeader(
                         )
                     } else if (isOfflineMode) {
                         Text(
-                            text = "ميداني محلي",
+                            text = "ديكور • ميداني محلي",
                             style = MaterialTheme.typography.labelSmall,
                             color = wade.neonCyan
+                        )
+                    } else {
+                        Text(
+                            text = "ULTIMATE",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = wade.dataYellow
                         )
                     }
                 }
@@ -616,18 +730,6 @@ private fun WadeBottomNavigation(
             windowInsets = WindowInsets(0, 0, 0, 0)
         ) {
             NavigationBarItem(
-                selected = currentTab == AppTab.SKETCH,
-                onClick = { onSelectTab(AppTab.SKETCH) },
-                icon = { Icon(Icons.Default.Draw, contentDescription = null) },
-                label = { Text(stringResource(R.string.tab_sketch)) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Color.White,
-                    selectedTextColor = wade.cyberBlue,
-                    indicatorColor = wade.cyberBlue
-                ),
-                modifier = Modifier.testTag("nav_sketch")
-            )
-            NavigationBarItem(
                 selected = currentTab == AppTab.HOME,
                 onClick = { onSelectTab(AppTab.HOME) },
                 icon = { Icon(Icons.Default.Dashboard, contentDescription = null) },
@@ -638,6 +740,30 @@ private fun WadeBottomNavigation(
                     indicatorColor = wade.cyberBlue
                 ),
                 modifier = Modifier.testTag("nav_home")
+            )
+            NavigationBarItem(
+                selected = currentTab == AppTab.CATALOG,
+                onClick = { onSelectTab(AppTab.CATALOG) },
+                icon = { Icon(Icons.Default.Inventory2, contentDescription = null) },
+                label = { Text(stringResource(R.string.tab_catalog)) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = Color.White,
+                    selectedTextColor = wade.dataYellow,
+                    indicatorColor = wade.dataYellow
+                ),
+                modifier = Modifier.testTag("nav_catalog")
+            )
+            NavigationBarItem(
+                selected = currentTab == AppTab.SKETCH,
+                onClick = { onSelectTab(AppTab.SKETCH) },
+                icon = { Icon(Icons.Default.Draw, contentDescription = null) },
+                label = { Text(stringResource(R.string.tab_sketch)) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = Color.White,
+                    selectedTextColor = wade.cyberBlue,
+                    indicatorColor = wade.cyberBlue
+                ),
+                modifier = Modifier.testTag("nav_sketch")
             )
             NavigationBarItem(
                 selected = currentTab == AppTab.CAMERA,

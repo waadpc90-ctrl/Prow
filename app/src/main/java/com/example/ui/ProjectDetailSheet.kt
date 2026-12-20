@@ -79,11 +79,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.DeductionMode
 import com.example.data.ProjectDocument
 import com.example.data.SiteNoteDocument
 import com.example.data.UiState
+import com.example.decor.DecorCalculationEngine
 import com.example.export.ImageCompressor
 import com.example.export.PdfInvoiceGenerator
+import com.example.ui.decor.formatMoney
 import com.example.ui.theme.DigitalDisplayStyle
 import com.example.ui.theme.DigitalTechnicalStyle
 import com.example.ui.theme.LocalWadeColors
@@ -133,6 +136,13 @@ fun ProjectDetailSheet(
     val openings = remember(project) { project.parsedOpenings() }
     val materials = remember(project) { project.parsedMaterials() }
     val sketchLines = remember(project) { project.parsedSketchLines() }
+    val areaBySystem = remember(rooms, openings, project.deductionMode) {
+        DecorCalculationEngine.calculateNetAreaBySystem(
+            surfaces = rooms,
+            openings = openings,
+            deductionMode = DeductionMode.fromCode(project.deductionMode)
+        )
+    }
     val notesList = (notesState as? UiState.Success)?.data ?: emptyList()
     val currency = project.currency.ifBlank { fallbackCurrency }
     val fmt = remember { NumberFormat.getNumberInstance(Locale.US) }
@@ -318,6 +328,32 @@ fun ProjectDetailSheet(
                                     }
                                 }
 
+                                if (areaBySystem.size > 1) {
+                                    Text(
+                                        "المساحات الصافية المستقلة لكل نوع تشطيب:",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = wade.cyberBlue
+                                    )
+                                    areaBySystem.forEach { (sysName, sysArea) ->
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(wade.cyberBlue.copy(alpha = 0.08f))
+                                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(sysName, style = MaterialTheme.typography.labelMedium, color = wade.cyberBlue)
+                                            Text(
+                                                "${String.format(Locale.US, "%.2f", sysArea)} m²",
+                                                style = DigitalTechnicalStyle,
+                                                color = wade.cyberBlue
+                                            )
+                                        }
+                                    }
+                                }
+
                                 // Net Area Box
                                 Surface(
                                     shape = RoundedCornerShape(14.dp),
@@ -405,19 +441,144 @@ fun ProjectDetailSheet(
                                     }
                                 }
                                 HorizontalDivider(color = wade.glassBorder)
+                                var totalClientPrice = 0.0
+                                var totalMaterialsAndPrep = 0.0
+                                var totalLabor = 0.0
+                                var totalProfit = 0.0
+
                                 materials.values.forEach { m ->
+                                    val mCur = m.currency.ifBlank { currency }
+                                    if (m.finalClientPrice > 0.0) {
+                                        totalClientPrice += m.finalClientPrice
+                                        totalMaterialsAndPrep += (m.materialCost + m.prepCost + m.finishCost + m.consumablesCost)
+                                        totalLabor += m.laborCost
+                                        totalProfit += m.profitAmount
+                                    }
                                     Surface(
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                        border = BorderStroke(1.dp, wade.glassBorder),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Column(modifier = Modifier.padding(10.dp)) {
+                                        Column(
+                                            modifier = Modifier.padding(12.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
                                             val titleText = if (m.zoneLabel.isNotBlank()) "[${m.zoneLabel}] ${m.title}" else m.title
-                                            Text(titleText, style = MaterialTheme.typography.labelMedium, color = wade.dataYellow)
-                                            Text(m.summary, style = MaterialTheme.typography.bodySmall)
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    titleText,
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    color = wade.dataYellow,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                if (m.packagesRequired > 0) {
+                                                    Surface(
+                                                        shape = RoundedCornerShape(8.dp),
+                                                        color = wade.neonCyan.copy(alpha = 0.14f)
+                                                    ) {
+                                                        Text(
+                                                            "${m.packagesRequired} ${m.packageUnit.ifBlank { "عبوة" }}",
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = wade.neonCyan,
+                                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            if (m.manufacturer.isNotBlank() || m.systemName.isNotBlank()) {
+                                                Text(
+                                                    listOf(m.manufacturer, m.systemName).filter { it.isNotBlank() }.joinToString(" • "),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = wade.cyberBlue
+                                                )
+                                            }
+                                            if (m.areaSqm > 0.0) {
+                                                Text(
+                                                    "المساحة: ${String.format(Locale.US, "%.2f", m.areaSqm)} m² | الاستهلاك: ${m.consumptionDisplay} | الطبقات: ${m.coats} | الهالك: ${String.format(Locale.US, "%.1f", m.wastePercent)}%",
+                                                    style = MaterialTheme.typography.bodySmall
+                                                )
+                                            } else {
+                                                Text(m.summary, style = MaterialTheme.typography.bodySmall)
+                                            }
+                                            if (m.stagesSummary.isNotBlank()) {
+                                                Text(
+                                                    "المراحل: ${m.stagesSummary}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.outline
+                                                )
+                                            }
+                                            if (m.finalClientPrice > 0.0) {
+                                                HorizontalDivider(color = wade.glassBorder, modifier = Modifier.padding(vertical = 3.dp))
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween
+                                                ) {
+                                                    Text(
+                                                        "سعر المتر: ${formatMoney(m.costPerSqm, mCur)} $mCur",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.outline
+                                                    )
+                                                    Text(
+                                                        "النهائي: ${formatMoney(m.finalClientPrice, mCur)} $mCur",
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        color = wade.successGreen
+                                                    )
+                                                }
+                                                Text(
+                                                    "أساسي: ${formatMoney(m.materialCost, mCur)} | تحضير/حماية: ${formatMoney(m.prepCost + m.finishCost, mCur)} | أدوات: ${formatMoney(m.consumablesCost, mCur)} | عمالة: ${formatMoney(m.laborCost, mCur)} | ربح: ${formatMoney(m.profitAmount, mCur)}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.outline
+                                                )
+                                            }
+                                            if (m.tdsSource.isNotBlank()) {
+                                                Text(
+                                                    "المصدر: ${m.tdsSource} (${m.confidenceLabel})",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = wade.cyberBlue.copy(alpha = 0.85f)
+                                                )
+                                            }
                                         }
                                     }
                                 }
+
+                                if (totalClientPrice > 0.0) {
+                                    Surface(
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = wade.successGreen.copy(alpha = 0.12f),
+                                        border = BorderStroke(1.dp, wade.successGreen.copy(alpha = 0.35f)),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(12.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                "الملخص المالي الشامل لتخمينات الديكور",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = wade.successGreen
+                                            )
+                                            Text(
+                                                "المواد والتحضير والحماية والأدوات: ${formatMoney(totalMaterialsAndPrep, currency)} $currency",
+                                                style = MaterialTheme.typography.bodySmall
+                                            )
+                                            Text(
+                                                "العمالة: ${formatMoney(totalLabor, currency)} $currency  •  هامش الربح: ${formatMoney(totalProfit, currency)} $currency",
+                                                style = MaterialTheme.typography.bodySmall
+                                            )
+                                            Text(
+                                                "السعر النهائي الإجمالي للزبون: ${formatMoney(totalClientPrice, currency)} $currency",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = wade.dataYellow
+                                            )
+                                        }
+                                    }
+                                }
+
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
                                     color = wade.dataYellow.copy(alpha = 0.1f),
@@ -425,7 +586,7 @@ fun ProjectDetailSheet(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
-                                        text = "تنبيه هندسي: كميات المواد تخمينية تقريبية وقد تختلف عن الكمية الفعلية في الموقع؛ يُنصح بالمراجعة الميدانية قبل الشراء.",
+                                        text = "تنبيه فني: جميع التخمينات تعتمد على النشرات الفنية ومعدلات الاستهلاك المسجلة مع الهالك، وقد تختلف ميدانياً بحسب امتصاص السطح وطريقة التطبيق.",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = wade.dataYellow,
                                         modifier = Modifier.padding(10.dp)

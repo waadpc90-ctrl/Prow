@@ -394,6 +394,9 @@ class ProjectRepository(
                             put("area", r.area)
                             if (r.label.isNotBlank()) put("label", r.label)
                             if (r.trade.isNotBlank()) put("trade", r.trade)
+                            if (r.floor.isNotBlank()) put("floor", r.floor)
+                            if (r.surfaceTypeCode.isNotBlank()) put("surfaceTypeCode", r.surfaceTypeCode)
+                            if (r.productName.isNotBlank()) put("productName", r.productName)
                         }
                     }))
                     put("openings", JSONArray(proj.parsedOpenings().map { o ->
@@ -413,6 +416,26 @@ class ProjectRepository(
                             put("primaryLabel", v.primaryLabel)
                             put("primaryValue", v.primaryValue)
                             if (v.zoneLabel.isNotBlank()) put("zoneLabel", v.zoneLabel)
+                            if (v.manufacturer.isNotBlank()) put("manufacturer", v.manufacturer)
+                            if (v.systemName.isNotBlank()) put("systemName", v.systemName)
+                            if (v.areaSqm > 0.0) put("areaSqm", v.areaSqm)
+                            if (v.consumptionDisplay.isNotBlank()) put("consumptionDisplay", v.consumptionDisplay)
+                            if (v.coats > 0) put("coats", v.coats)
+                            if (v.wastePercent > 0.0) put("wastePercent", v.wastePercent)
+                            if (v.packagesRequired > 0) put("packagesRequired", v.packagesRequired)
+                            if (v.packageUnit.isNotBlank()) put("packageUnit", v.packageUnit)
+                            if (v.materialCost > 0.0) put("materialCost", v.materialCost)
+                            if (v.prepCost > 0.0) put("prepCost", v.prepCost)
+                            if (v.finishCost > 0.0) put("finishCost", v.finishCost)
+                            if (v.consumablesCost > 0.0) put("consumablesCost", v.consumablesCost)
+                            if (v.laborCost > 0.0) put("laborCost", v.laborCost)
+                            if (v.profitAmount > 0.0) put("profitAmount", v.profitAmount)
+                            if (v.finalClientPrice > 0.0) put("finalClientPrice", v.finalClientPrice)
+                            if (v.costPerSqm > 0.0) put("costPerSqm", v.costPerSqm)
+                            if (v.currency.isNotBlank()) put("currency", v.currency)
+                            if (v.tdsSource.isNotBlank()) put("tdsSource", v.tdsSource)
+                            if (v.confidenceLabel.isNotBlank()) put("confidenceLabel", v.confidenceLabel)
+                            if (v.stagesSummary.isNotBlank()) put("stagesSummary", v.stagesSummary)
                         })
                     }
                     put("materials", matObj)
@@ -485,7 +508,10 @@ class ProjectRepository(
                                 count = r.optInt("count", 1).coerceAtLeast(1),
                                 area = r.optDouble("area", 0.0).coerceAtLeast(0.0),
                                 label = r.optString("label", ""),
-                                trade = r.optString("trade", "")
+                                trade = r.optString("trade", ""),
+                                floor = r.optString("floor", ""),
+                                surfaceTypeCode = r.optString("surfaceTypeCode", ""),
+                                productName = r.optString("productName", "")
                             ).toFirestoreMap()
                         )
                     }
@@ -517,30 +543,47 @@ class ProjectRepository(
                         val legacyType = m.optString("type", k)
                         val title = m.optString("title").ifBlank {
                             when (legacyType) {
-                                "brick" -> "طابوق (${m.optInt("brickType", 24)} سم)"
-                                "paint" -> "صبغ"
-                                "conc", "concrete" -> "خرسانة صب"
-                                "gypsum" -> "سقوف ثانوية"
-                                "block" -> "بلوك بناء"
-                                else -> "كاشي / سيراميك"
+                                "paint" -> "صبغ داخلي"
+                                "gypsum" -> "ديكورات جبسية"
+                                else -> legacyType
                             }
                         }
                         val summary = m.optString("summary").ifBlank {
                             when (legacyType) {
-                                "brick" -> "${m.optInt("count")} طابوقة | أسمنت: ${m.optInt("cem")} كيس"
                                 "paint" -> "${m.optInt("gal")} غالون"
-                                "conc", "concrete" -> "${m.optString("vol")} m³ | أسمنت: ${m.optInt("cem")} كيس"
-                                "gypsum" -> "${m.optInt("tiles")} بلاطة"
-                                else -> "${m.optInt("count", m.optInt("pcs", 0))} قطعة"
+                                "gypsum" -> "${m.optInt("tiles")} لوح"
+                                else -> m.optString("primaryValue", "")
                             }
                         }
-                        materialsMap[k] = mapOf(
-                            "categoryKey" to m.optString("categoryKey", k),
-                            "title" to title,
-                            "summary" to summary,
-                            "primaryLabel" to m.optString("primaryLabel", title),
-                            "primaryValue" to m.optString("primaryValue", summary)
-                        )
+                        materialsMap[k] = MaterialEstimate(
+                            categoryKey = m.optString("categoryKey", k),
+                            title = title,
+                            summary = summary,
+                            primaryLabel = m.optString("primaryLabel", title),
+                            primaryValue = m.optString("primaryValue", summary),
+                            zoneLabel = m.optString("zoneLabel", ""),
+                            entryKey = k,
+                            manufacturer = m.optString("manufacturer", ""),
+                            systemName = m.optString("systemName", ""),
+                            areaSqm = m.optDouble("areaSqm", 0.0).coerceAtLeast(0.0),
+                            consumptionDisplay = m.optString("consumptionDisplay", ""),
+                            coats = m.optInt("coats", 0).coerceAtLeast(0),
+                            wastePercent = m.optDouble("wastePercent", 0.0).coerceAtLeast(0.0),
+                            packagesRequired = m.optInt("packagesRequired", 0).coerceAtLeast(0),
+                            packageUnit = m.optString("packageUnit", ""),
+                            materialCost = m.optDouble("materialCost", 0.0).coerceAtLeast(0.0),
+                            prepCost = m.optDouble("prepCost", 0.0).coerceAtLeast(0.0),
+                            finishCost = m.optDouble("finishCost", 0.0).coerceAtLeast(0.0),
+                            consumablesCost = m.optDouble("consumablesCost", 0.0).coerceAtLeast(0.0),
+                            laborCost = m.optDouble("laborCost", 0.0).coerceAtLeast(0.0),
+                            profitAmount = m.optDouble("profitAmount", 0.0).coerceAtLeast(0.0),
+                            finalClientPrice = m.optDouble("finalClientPrice", 0.0).coerceAtLeast(0.0),
+                            costPerSqm = m.optDouble("costPerSqm", 0.0).coerceAtLeast(0.0),
+                            currency = m.optString("currency", currency),
+                            tdsSource = m.optString("tdsSource", ""),
+                            confidenceLabel = m.optString("confidenceLabel", ""),
+                            stagesSummary = m.optString("stagesSummary", "")
+                        ).toFirestoreMap()
                     }
                 }
 

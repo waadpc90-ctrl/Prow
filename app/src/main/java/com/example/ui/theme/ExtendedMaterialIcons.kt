@@ -423,6 +423,26 @@ val Icons.Filled.FileDownload: ImageVector by lazy {
     }
 }
 
+val Icons.Filled.FileUpload: ImageVector by lazy {
+    filledIcon("Filled.FileUpload") {
+        moveTo(9f, 16f)
+        horizontalLineToRelative(6f)
+        verticalLineToRelative(-6f)
+        horizontalLineToRelative(4f)
+        lineToRelative(-7f, -7f)
+        lineToRelative(-7f, 7f)
+        horizontalLineToRelative(4f)
+        verticalLineToRelative(6f)
+        close()
+        moveTo(5f, 18f)
+        horizontalLineToRelative(14f)
+        verticalLineToRelative(2f)
+        horizontalLineTo(5f)
+        verticalLineToRelative(-2f)
+        close()
+    }
+}
+
 val Icons.Filled.Folder: ImageVector by lazy {
     filledIcon("Filled.Folder") {
         moveTo(10f, 4f)
