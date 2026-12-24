@@ -174,7 +174,10 @@ fun DecorCatalogTabScreen(
                             Button(
                                 onClick = { showCreateDialog = true },
                                 shape = RoundedCornerShape(14.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = wade.cyberBlue),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                ),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(48.dp)
@@ -225,7 +228,11 @@ fun DecorCatalogTabScreen(
                     FilterChip(
                         selected = selectedFilter == null,
                         onClick = { onSelectFilter(null) },
-                        label = { Text("الكل (${products.size})", style = MaterialTheme.typography.labelSmall) }
+                        label = { Text("الكل (${products.size})", style = MaterialTheme.typography.labelSmall) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                        )
                     )
                     DecorSystemType.entries.forEach { sys ->
                         FilterChip(
@@ -233,10 +240,48 @@ fun DecorCatalogTabScreen(
                             onClick = { onSelectFilter(if (selectedFilter == sys) null else sys) },
                             label = { Text(sys.titleAr, style = MaterialTheme.typography.labelSmall) },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = wade.cyberBlue,
-                                selectedLabelColor = Color.White
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                             )
                         )
+                    }
+                }
+            }
+
+            // Empty State
+            if (filteredProducts.isEmpty()) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        border = BorderStroke(1.dp, wade.glassBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(vertical = 28.dp, horizontal = 16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                                modifier = Modifier.size(32.dp)
+                            )
+                            Text(
+                                text = "لا توجد منتجات مطابقة للبحث أو التصنيف",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            TextButton(
+                                onClick = {
+                                    onSearchChange("")
+                                    onSelectFilter(null)
+                                }
+                            ) {
+                                Text("عرض جميع المنتجات", color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
                     }
                 }
             }

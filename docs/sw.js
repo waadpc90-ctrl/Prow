@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wade-pro-decor-v50-0';
+const CACHE_NAME = 'wade-pro-decor-v51-0';
 const CORE_ASSETS = [
   './',
   './index.html',

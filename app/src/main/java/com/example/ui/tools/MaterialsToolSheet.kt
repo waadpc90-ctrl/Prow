@@ -143,7 +143,8 @@ fun MaterialsToolSheet(
     ) {
         ToolHeaderBar(
             title = "مخمن الديكورات والتكلفة",
-            accentColor = wade.dataYellow,
+            subtitle = "15 نظاماً معتمداً • San Marco • تكلفة وربح",
+            accentColor = MaterialTheme.colorScheme.primary,
             onClose = onClose,
             trailingContent = {
                 if (templates.isNotEmpty()) {
@@ -211,8 +212,8 @@ fun MaterialsToolSheet(
                                 },
                                 label = { Text(sys.titleAr, style = MaterialTheme.typography.labelSmall) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = wade.cyberBlue,
-                                    selectedLabelColor = Color.White
+                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                                 ),
                                 modifier = Modifier.testTag("decor_sys_${sys.id}")
                             )
@@ -587,7 +588,10 @@ fun MaterialsToolSheet(
                             if (err != null) onShowMessage(err)
                         },
                         shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = wade.cyberBlue),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
                         modifier = Modifier
                             .weight(1.4f)
                             .height(54.dp)

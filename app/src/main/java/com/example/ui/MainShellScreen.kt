@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -437,10 +438,6 @@ fun MainShellScreen(
                     projects = projectsList,
                     catalogProducts = catalogProducts,
                     onSnipeLaser = hardwareVm::snipeLaserMeasurement,
-                    onEstimateSystemArea = { sysTitle, areaSqm, matchingProduct ->
-                        toolsVm.prefillDecorFromArea(areaSqm, sysTitle, matchingProduct, settings.currency)
-                        activeTool = EngineeringTool.MATERIALS
-                    },
                     onSaveToProject = { pid ->
                         projectsVm.saveFullHouseToProject(
                             projectId = pid,
@@ -597,113 +594,161 @@ private fun WadeTopHeader(
         BleConnectionStatus.SCANNING, BleConnectionStatus.CONNECTING -> wade.dataYellow
         BleConnectionStatus.DISCONNECTED -> wade.errorRed
     }
+    val statusText = when {
+        laserState.simulationEnabled -> "وضع المحاكاة"
+        laserState.status == BleConnectionStatus.CONNECTED -> "ليزر متصل"
+        laserState.status == BleConnectionStatus.SCANNING -> "جارٍ البحث..."
+        laserState.status == BleConnectionStatus.CONNECTING -> "جارٍ الاتصال..."
+        else -> "الليزر غير متصل"
+    }
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp),
+        shape = RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp),
         border = BorderStroke(1.dp, wade.glassBorder),
-        shadowElevation = 4.dp,
+        shadowElevation = 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = onOpenSettings,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("header_settings_button")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Settings,
-                        contentDescription = stringResource(R.string.cd_settings),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "W",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                    Column {
+                        Text(
+                            text = stringResource(R.string.brand_header),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = if (isOfflineMode) "DECOR STUDIO • محلي" else "DECOR ULTIMATE",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(statusDotColor)
-                )
-                Spacer(Modifier.width(8.dp))
-                Column {
-                    Text(
-                        text = stringResource(R.string.brand_header),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    if (laserState.simulationEnabled) {
-                        Text(
-                            text = "محاكاة",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = wade.simOrange
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onToggleSun,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("header_sun_button")
+                    ) {
+                        Icon(
+                            imageVector = if (isSunMode) Icons.Default.DarkMode else Icons.Default.LightMode,
+                            contentDescription = stringResource(R.string.cd_sun_mode),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
                         )
-                    } else if (isOfflineMode) {
-                        Text(
-                            text = "ديكور • ميداني محلي",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = wade.neonCyan
+                    }
+                    IconButton(
+                        onClick = onToggleAudio,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("header_audio_button")
+                    ) {
+                        Icon(
+                            imageVector = if (audioEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                            contentDescription = stringResource(R.string.cd_audio),
+                            tint = if (audioEnabled) wade.neonCyan else MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.size(20.dp)
                         )
-                    } else {
-                        Text(
-                            text = "ULTIMATE",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = wade.dataYellow
+                    }
+                    IconButton(
+                        onClick = onOpenSettings,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("header_settings_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = stringResource(R.string.cd_settings),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
             }
 
-            Text(
-                text = "${String.format(Locale.US, "%.3f", laserState.laserReadingMeters)} m",
-                style = DigitalDisplayStyle,
-                color = wade.cyberBlue,
-                modifier = Modifier.testTag("global_laser_reading")
-            )
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = onToggleSun,
+            // Dedicated tappable Laser Telemetry Strip
+            Surface(
+                onClick = onOpenBluetooth,
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, wade.neonCyan.copy(alpha = 0.25f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .padding(bottom = 2.dp)
+                    .testTag("header_bluetooth_button")
+            ) {
+                Row(
                     modifier = Modifier
-                        .size(48.dp)
-                        .testTag("header_sun_button")
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Icon(
-                        imageVector = if (isSunMode) Icons.Default.DarkMode else Icons.Default.LightMode,
-                        contentDescription = stringResource(R.string.cd_sun_mode),
-                        tint = wade.dataYellow
-                    )
-                }
-                IconButton(
-                    onClick = onToggleAudio,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("header_audio_button")
-                ) {
-                    Icon(
-                        imageVector = if (audioEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
-                        contentDescription = stringResource(R.string.cd_audio),
-                        tint = if (audioEnabled) wade.neonCyan else MaterialTheme.colorScheme.outline
-                    )
-                }
-                IconButton(
-                    onClick = onOpenBluetooth,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("header_bluetooth_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Bluetooth,
-                        contentDescription = stringResource(R.string.cd_bluetooth),
-                        tint = wade.cyberBlue
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(statusDotColor)
+                        )
+                        Text(
+                            text = statusText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "${String.format(Locale.US, "%.3f", laserState.laserReadingMeters)} m",
+                            style = DigitalDisplayStyle,
+                            color = wade.neonCyan,
+                            modifier = Modifier.testTag("global_laser_reading")
+                        )
+                        Icon(
+                            imageVector = Icons.Default.Bluetooth,
+                            contentDescription = stringResource(R.string.cd_bluetooth),
+                            tint = wade.neonCyan,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
             }
         }
@@ -716,11 +761,18 @@ private fun WadeBottomNavigation(
     onSelectTab: (AppTab) -> Unit
 ) {
     val wade = LocalWadeColors.current
+    val navColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+        selectedTextColor = MaterialTheme.colorScheme.primary,
+        indicatorColor = MaterialTheme.colorScheme.primary,
+        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        unselectedTextColor = MaterialTheme.colorScheme.outline
+    )
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
         border = BorderStroke(1.dp, wade.glassBorder),
-        shadowElevation = 8.dp,
+        shadowElevation = 6.dp,
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
@@ -734,11 +786,7 @@ private fun WadeBottomNavigation(
                 onClick = { onSelectTab(AppTab.HOME) },
                 icon = { Icon(Icons.Default.Dashboard, contentDescription = null) },
                 label = { Text(stringResource(R.string.tab_home)) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Color.White,
-                    selectedTextColor = wade.cyberBlue,
-                    indicatorColor = wade.cyberBlue
-                ),
+                colors = navColors,
                 modifier = Modifier.testTag("nav_home")
             )
             NavigationBarItem(
@@ -746,11 +794,7 @@ private fun WadeBottomNavigation(
                 onClick = { onSelectTab(AppTab.CATALOG) },
                 icon = { Icon(Icons.Default.Inventory2, contentDescription = null) },
                 label = { Text(stringResource(R.string.tab_catalog)) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Color.White,
-                    selectedTextColor = wade.dataYellow,
-                    indicatorColor = wade.dataYellow
-                ),
+                colors = navColors,
                 modifier = Modifier.testTag("nav_catalog")
             )
             NavigationBarItem(
@@ -758,11 +802,7 @@ private fun WadeBottomNavigation(
                 onClick = { onSelectTab(AppTab.SKETCH) },
                 icon = { Icon(Icons.Default.Draw, contentDescription = null) },
                 label = { Text(stringResource(R.string.tab_sketch)) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Color.White,
-                    selectedTextColor = wade.cyberBlue,
-                    indicatorColor = wade.cyberBlue
-                ),
+                colors = navColors,
                 modifier = Modifier.testTag("nav_sketch")
             )
             NavigationBarItem(
@@ -770,11 +810,7 @@ private fun WadeBottomNavigation(
                 onClick = { onSelectTab(AppTab.CAMERA) },
                 icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
                 label = { Text(stringResource(R.string.tab_camera)) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Color.White,
-                    selectedTextColor = wade.cyberBlue,
-                    indicatorColor = wade.cyberBlue
-                ),
+                colors = navColors,
                 modifier = Modifier.testTag("nav_camera")
             )
         }

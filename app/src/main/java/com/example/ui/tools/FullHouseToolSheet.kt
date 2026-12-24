@@ -91,7 +91,6 @@ fun FullHouseToolSheet(
     projects: List<ProjectDocument>,
     catalogProducts: List<DecorProduct>,
     onSnipeLaser: () -> Double?,
-    onEstimateSystemArea: (systemTitle: String, areaSqm: Double, matchingProduct: DecorProduct?) -> Unit,
     onSaveToProject: (String) -> Unit,
     onShowMessage: (String) -> Unit,
     onClose: () -> Unit
@@ -109,8 +108,34 @@ fun FullHouseToolSheet(
     var showOverwriteDialog by remember { mutableStateOf(false) }
     var showDeductionMenu by remember { mutableStateOf(false) }
     var showProductMenu by remember { mutableStateOf(false) }
+    var surfaceCategory by remember { mutableStateOf(0) } // 0=All, 1=Basic, 2=Architectural, 3=Decorative
     val numberFmt = remember { NumberFormat.getNumberInstance(Locale.US) }
     val quickFloors = remember { listOf("الطابق الأرضي", "الطابق الأول", "الطابق الثاني", "الواجهة", "السطح") }
+    val visibleSurfaces = remember(surfaceCategory) {
+        when (surfaceCategory) {
+            1 -> listOf(
+                DecorSurfaceType.ROOM_WALLS_CEILING,
+                DecorSurfaceType.ROOM_WALLS_ONLY,
+                DecorSurfaceType.SINGLE_WALL,
+                DecorSurfaceType.CEILING,
+                DecorSurfaceType.FACADE
+            )
+            2 -> listOf(
+                DecorSurfaceType.COLUMN_ROUND,
+                DecorSurfaceType.COLUMN_SQUARE,
+                DecorSurfaceType.ARCH,
+                DecorSurfaceType.NICHE,
+                DecorSurfaceType.IRREGULAR_WALL
+            )
+            3 -> listOf(
+                DecorSurfaceType.GYPSUM_DECOR,
+                DecorSurfaceType.DECOR_DIVIDER,
+                DecorSurfaceType.WALL_FRAME,
+                DecorSurfaceType.GEOMETRIC_TRIANGLE
+            )
+            else -> DecorSurfaceType.entries
+        }
+    }
 
     val productsForSelectedSystem = remember(catalogProducts, state.decorSystem) {
         catalogProducts.filter { it.systemType == state.decorSystem }
@@ -135,6 +160,7 @@ fun FullHouseToolSheet(
     ) {
         ToolHeaderBar(
             title = "ذرعة الديكورات والمساحات",
+            subtitle = "14 نموذجاً هندسياً • خصم فتحات • صافي لكل تشطيب",
             accentColor = wade.neonCyan,
             onClose = onClose,
             trailingContent = {
@@ -168,11 +194,12 @@ fun FullHouseToolSheet(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // 1. SURFACE GEOMETRY SELECTOR (14 Decorative Geometries)
+            // 1. GROUPED SURFACE GEOMETRY SELECTOR (14 Decorative Geometries)
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val categoryLabels = listOf("الكل (14)", "أساسية", "معمارية", "ديكورية")
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "نوع السطح / العنصر الديكوري (14 نموذجاً هندسياً):",
+                        text = "نوع السطح / العنصر الديكوري:",
                         style = MaterialTheme.typography.labelMedium,
                         color = wade.neonCyan
                     )
@@ -182,7 +209,26 @@ fun FullHouseToolSheet(
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        DecorSurfaceType.entries.forEach { surface ->
+                        categoryLabels.forEachIndexed { idx, label ->
+                            val isCatSelected = surfaceCategory == idx
+                            FilterChip(
+                                selected = isCatSelected,
+                                onClick = { surfaceCategory = idx },
+                                label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                                )
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        visibleSurfaces.forEach { surface ->
                             val selected = state.surfaceType == surface
                             FilterChip(
                                 selected = selected,
@@ -190,7 +236,7 @@ fun FullHouseToolSheet(
                                 label = { Text(surface.labelAr, style = MaterialTheme.typography.labelSmall) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = wade.neonCyan,
-                                    selectedLabelColor = Color(0xFF0B111E)
+                                    selectedLabelColor = Color(0xFF07191D)
                                 ),
                                 modifier = Modifier.testTag("fh_surface_${surface.code}")
                             )
@@ -429,10 +475,6 @@ fun FullHouseToolSheet(
                                 color = wade.dataYellow
                             )
                             netBySystem.forEach { (sysTitle, sysNetArea) ->
-                                val matchingSys = DecorSystemType.entries.firstOrNull { it.titleAr == sysTitle }
-                                val matchingProd = matchingSys?.let { s ->
-                                    catalogProducts.firstOrNull { it.systemType == s }
-                                }
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
                                     color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -457,16 +499,6 @@ fun FullHouseToolSheet(
                                                 style = DigitalTechnicalStyle,
                                                 color = wade.successGreen
                                             )
-                                        }
-                                        OutlinedButton(
-                                            onClick = { onEstimateSystemArea(sysTitle, sysNetArea, matchingProd) },
-                                            shape = RoundedCornerShape(10.dp),
-                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                            modifier = Modifier.height(48.dp)
-                                        ) {
-                                            Icon(Icons.Default.Calculate, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(Modifier.width(4.dp))
-                                            Text("تخمين المواد", style = MaterialTheme.typography.labelSmall)
                                         }
                                     }
                                 }

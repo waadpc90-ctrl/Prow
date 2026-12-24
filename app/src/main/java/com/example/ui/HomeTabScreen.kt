@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -80,13 +81,13 @@ fun HomeTabScreen(
     var searchQuery by remember { mutableStateOf("") }
     var projectToDelete by remember { mutableStateOf<ProjectDocument?>(null) }
 
-    val gridDotColor = wade.cyberBlue.copy(alpha = 0.09f)
+    val gridDotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.055f)
     Box(
         modifier = Modifier
             .fillMaxSize()
             .drawBehind {
                 if (!isSunMode) {
-                    val step = 22.dp.toPx()
+                    val step = 26.dp.toPx()
                     val dotR = 1.dp.toPx()
                     var y = step / 2f
                     while (y < size.height) {
@@ -108,7 +109,7 @@ fun HomeTabScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // ENGINEERING KPI SUMMARY STRIP
+            // 1. ARCHITECTURAL KPI SUMMARY STRIP
             item {
                 val projectsList = (projectsState as? UiState.Success)?.data ?: emptyList()
                 val totalArea = projectsList.sumOf { it.netArea }
@@ -119,28 +120,67 @@ fun HomeTabScreen(
                     KpiMiniCard(
                         label = "المشاريع",
                         value = "${projectsList.size}",
-                        accent = wade.cyberBlue,
-                        modifier = Modifier.weight(1f)
+                        accent = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(0.95f)
                     )
                     KpiMiniCard(
                         label = "إجمالي الذرعة",
                         value = "${String.format(Locale.US, "%.1f", totalArea)} m²",
                         accent = wade.neonCyan,
-                        modifier = Modifier.weight(1.25f)
+                        modifier = Modifier.weight(1.35f)
                     )
                     KpiMiniCard(
-                        label = "هامش التلف",
+                        label = "الهالك",
                         value = "$wastePercent%",
-                        accent = wade.dataYellow,
-                        modifier = Modifier.weight(1f)
+                        accent = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(0.85f)
                     )
                 }
             }
 
-            // PROJECTS CARD
+            // 2. PRIMARY DAILY WORKFLOWS (Hero 2-Column)
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "المسارات الرئيسية",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        ToolGridCardItem(
+                            title = stringResource(R.string.tool_full_house),
+                            subtitle = "جدران، أسقف، أعمدة، أقواس وفتحات",
+                            badge = "14 سطحاً",
+                            icon = Icons.Default.Straighten,
+                            accent = wade.neonCyan,
+                            testTag = "tool_full_house",
+                            isHero = true,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onOpenTool(EngineeringTool.FULL_HOUSE) }
+                        )
+                        ToolGridCardItem(
+                            title = stringResource(R.string.tool_materials),
+                            subtitle = "15 نظاماً • San Marco • ربح",
+                            badge = "TDS + تكلفة",
+                            icon = Icons.Default.Inventory2,
+                            accent = MaterialTheme.colorScheme.primary,
+                            testTag = "tool_materials",
+                            isHero = true,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onOpenTool(EngineeringTool.MATERIALS) }
+                        )
+                    }
+                }
+            }
+
+            // 3. PROJECTS WORKSPACE CARD
             item {
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(22.dp),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     border = BorderStroke(1.dp, wade.glassBorder),
                     shadowElevation = 2.dp,
@@ -150,23 +190,27 @@ fun HomeTabScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(4.dp)
+                                .height(3.dp)
                                 .background(
                                     Brush.horizontalGradient(
-                                        listOf(wade.cyberBlue, wade.neonCyan, wade.cyberBlue)
+                                        listOf(
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                                            MaterialTheme.colorScheme.primary,
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+                                        )
                                     )
                                 )
                         )
-                        Column(modifier = Modifier.padding(18.dp)) {
+                        Column(modifier = Modifier.padding(16.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = stringResource(R.string.projects_title),
-                                        style = MaterialTheme.typography.headlineSmall,
+                                        style = MaterialTheme.typography.titleLarge,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
@@ -175,10 +219,11 @@ fun HomeTabScreen(
                                         color = MaterialTheme.colorScheme.outline
                                     )
                                 }
+                                Spacer(Modifier.width(8.dp))
                                 Surface(
                                     onClick = onAddProjectClick,
                                     shape = RoundedCornerShape(14.dp),
-                                    color = wade.cyberBlue,
+                                    color = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier
                                         .height(48.dp)
                                         .testTag("add_project_button")
@@ -186,18 +231,18 @@ fun HomeTabScreen(
                                     Row(
                                         modifier = Modifier.padding(horizontal = 14.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Add,
                                             contentDescription = stringResource(R.string.cd_add_project),
-                                            tint = Color.White,
+                                            tint = MaterialTheme.colorScheme.onPrimary,
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Text(
-                                            text = "مشروع",
+                                            text = "جديد",
                                             style = MaterialTheme.typography.labelLarge,
-                                            color = Color.White
+                                            color = MaterialTheme.colorScheme.onPrimary
                                         )
                                     }
                                 }
@@ -215,7 +260,7 @@ fun HomeTabScreen(
                                     ) {
                                         CircularProgressIndicator(
                                             modifier = Modifier.size(28.dp),
-                                            color = wade.cyberBlue,
+                                            color = MaterialTheme.colorScheme.primary,
                                             strokeWidth = 2.5.dp
                                         )
                                     }
@@ -259,26 +304,31 @@ fun HomeTabScreen(
                                     if (filtered.isEmpty()) {
                                         Surface(
                                             shape = RoundedCornerShape(16.dp),
-                                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                            color = MaterialTheme.colorScheme.surfaceContainerLow,
                                             border = BorderStroke(1.dp, wade.glassBorder),
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
                                             Column(
                                                 modifier = Modifier.padding(vertical = 24.dp, horizontal = 16.dp),
-                                                horizontalAlignment = Alignment.CenterHorizontally
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(8.dp)
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.FolderOpen,
                                                     contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.outline,
-                                                    modifier = Modifier.size(30.dp)
+                                                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                                                    modifier = Modifier.size(32.dp)
                                                 )
-                                                Spacer(Modifier.height(6.dp))
                                                 Text(
-                                                    text = stringResource(R.string.no_projects),
+                                                    text = if (searchQuery.isBlank()) stringResource(R.string.no_projects) else "لا توجد مشاريع مطابقة للبحث",
                                                     style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.outline
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
+                                                if (searchQuery.isBlank()) {
+                                                    TextButton(onClick = onAddProjectClick) {
+                                                        Text("ابدأ أول مشروع ديكوري", color = MaterialTheme.colorScheme.primary)
+                                                    }
+                                                }
                                             }
                                         }
                                     } else {
@@ -299,7 +349,7 @@ fun HomeTabScreen(
                 }
             }
 
-            // TOOLS HEADER
+            // 4. SECONDARY FIELD PRECISION TOOLS (Restrained 2x2 Grid)
             item {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -308,19 +358,18 @@ fun HomeTabScreen(
                     Icon(
                         imageVector = Icons.Default.Build,
                         contentDescription = null,
-                        tint = wade.cyberBlue,
-                        modifier = Modifier.size(16.dp)
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(15.dp)
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = stringResource(R.string.tools_section_title),
+                        text = "أدوات ميدانية مساعدة",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.outline
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            // 6 SPECIALIZED DECOR TOOLS (2-COLUMN PRECISION GRID)
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
@@ -328,33 +377,8 @@ fun HomeTabScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         ToolGridCardItem(
-                            title = stringResource(R.string.tool_full_house),
-                            subtitle = "جدران، أسقف، أعمدة، أقواس، واجهات",
-                            badge = "14 سطحاً",
-                            icon = Icons.Default.Straighten,
-                            accent = wade.neonCyan,
-                            testTag = "tool_full_house",
-                            modifier = Modifier.weight(1f),
-                            onClick = { onOpenTool(EngineeringTool.FULL_HOUSE) }
-                        )
-                        ToolGridCardItem(
-                            title = stringResource(R.string.tool_materials),
-                            subtitle = "15 نظاماً • San Marco • التكلفة",
-                            badge = "TDS + ربح",
-                            icon = Icons.Default.Inventory2,
-                            accent = wade.dataYellow,
-                            testTag = "tool_materials",
-                            modifier = Modifier.weight(1f),
-                            onClick = { onOpenTool(EngineeringTool.MATERIALS) }
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        ToolGridCardItem(
                             title = stringResource(R.string.tool_compare),
-                            subtitle = "الاستهلاك، سعر م²، وزمن التنفيذ",
+                            subtitle = "الاستهلاك وسعر م² والزمن",
                             badge = "مقارنة",
                             icon = Icons.Default.Balance,
                             accent = wade.successGreen,
@@ -364,10 +388,10 @@ fun HomeTabScreen(
                         )
                         ToolGridCardItem(
                             title = stringResource(R.string.tool_level),
-                            subtitle = "استواء الجبس والإطارات بدقة",
+                            subtitle = "استواء الجبس والإطارات",
                             badge = "0° / 90°",
                             icon = Icons.Default.MyLocation,
-                            accent = wade.cyberBlue,
+                            accent = wade.neonCyan,
                             testTag = "tool_level",
                             modifier = Modifier.weight(1f),
                             onClick = { onOpenTool(EngineeringTool.LEVEL) }
@@ -379,20 +403,20 @@ fun HomeTabScreen(
                     ) {
                         ToolGridCardItem(
                             title = stringResource(R.string.tool_pyth),
-                            subtitle = "ارتفاع الواجهات والأسقف",
+                            subtitle = "ارتفاع الواجهات والأقواس",
                             badge = "ارتفاع",
                             icon = Icons.Default.ChangeHistory,
-                            accent = wade.pythPurple,
+                            accent = MaterialTheme.colorScheme.primary,
                             testTag = "tool_pyth",
                             modifier = Modifier.weight(1f),
                             onClick = { onOpenTool(EngineeringTool.PYTHAGORAS) }
                         )
                         ToolGridCardItem(
                             title = stringResource(R.string.tool_wall_area),
-                            subtitle = "تجميع جدران سريعة وترحيل",
+                            subtitle = "جمع أطوال جدران سريعة",
                             badge = "سريع",
                             icon = Icons.Default.CropSquare,
-                            accent = wade.wallPink,
+                            accent = MaterialTheme.colorScheme.onSurfaceVariant,
                             testTag = "tool_wall_area",
                             modifier = Modifier.weight(1f),
                             onClick = { onOpenTool(EngineeringTool.WALL_AREA) }
@@ -458,16 +482,22 @@ private fun ProjectRowCard(
                 Box(
                     modifier = Modifier
                         .size(42.dp)
-                        .clip(CircleShape)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer)
                         .background(
-                            Brush.linearGradient(listOf(wade.cyberBlue, Color(0xFF1D4ED8)))
+                            Brush.linearGradient(
+                                listOf(
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                                    Color.Transparent
+                                )
+                            )
                         ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = project.name.trim().take(2),
                         style = MaterialTheme.typography.labelMedium,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
                 Spacer(Modifier.width(12.dp))
@@ -565,31 +595,35 @@ private fun ToolGridCardItem(
     accent: Color,
     testTag: String,
     modifier: Modifier = Modifier,
+    isHero: Boolean = false,
     onClick: () -> Unit
 ) {
     val wade = LocalWadeColors.current
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(if (isHero) 22.dp else 18.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, wade.glassBorder),
+        border = BorderStroke(1.dp, if (isHero) accent.copy(alpha = 0.35f) else wade.glassBorder),
+        shadowElevation = if (isHero) 3.dp else 0.dp,
         modifier = modifier
-            .height(126.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .heightIn(min = if (isHero) 144.dp else 112.dp)
+            .clip(RoundedCornerShape(if (isHero) 22.dp else 18.dp))
             .clickable(onClick = onClick)
             .testTag(testTag)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(3.5.dp)
-                    .background(accent)
-            )
+        Column(modifier = Modifier.fillMaxWidth()) {
+            if (isHero) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(3.dp)
+                        .background(accent)
+                )
+            }
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.SpaceBetween
+                    .fillMaxWidth()
+                    .padding(if (isHero) 14.dp else 12.dp),
+                verticalArrangement = Arrangement.spacedBy(if (isHero) 14.dp else 10.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -598,7 +632,7 @@ private fun ToolGridCardItem(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(if (isHero) 44.dp else 36.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(accent.copy(alpha = 0.14f)),
                         contentAlignment = Alignment.Center
@@ -607,12 +641,12 @@ private fun ToolGridCardItem(
                             imageVector = icon,
                             contentDescription = null,
                             tint = accent,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(if (isHero) 23.dp else 19.dp)
                         )
                     }
                     Surface(
                         shape = RoundedCornerShape(20.dp),
-                        color = accent.copy(alpha = 0.14f)
+                        color = accent.copy(alpha = 0.12f)
                     ) {
                         Text(
                             text = badge,
@@ -622,19 +656,19 @@ private fun ToolGridCardItem(
                         )
                     }
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = if (isHero) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }

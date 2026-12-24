@@ -9,47 +9,53 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 
 val TajawalFontFamily = FontFamily(
-    Font(R.font.tajawal, FontWeight.Normal),
-    Font(R.font.tajawal, FontWeight.Medium),
-    Font(R.font.tajawal, FontWeight.SemiBold),
-    Font(R.font.tajawal, FontWeight.Bold),
-    Font(R.font.tajawal, FontWeight.ExtraBold)
+    Font(R.font.ibm_plex_sans_arabic, FontWeight.Normal),
+    Font(R.font.ibm_plex_sans_arabic, FontWeight.Medium),
+    Font(R.font.ibm_plex_sans_arabic, FontWeight.SemiBold),
+    Font(R.font.ibm_plex_sans_arabic, FontWeight.Bold),
+    Font(R.font.ibm_plex_sans_arabic, FontWeight.ExtraBold)
 )
 
 val OrbitronFontFamily = FontFamily(
-    Font(R.font.orbitron, FontWeight.Medium),
-    Font(R.font.orbitron, FontWeight.Bold),
-    Font(R.font.orbitron, FontWeight.Black)
+    Font(R.font.jetbrains_mono, FontWeight.Medium),
+    Font(R.font.jetbrains_mono, FontWeight.SemiBold),
+    Font(R.font.jetbrains_mono, FontWeight.Bold)
 )
 
 val DigitalDisplayStyle = TextStyle(
     fontFamily = OrbitronFontFamily,
     fontWeight = FontWeight.Bold,
-    fontSize = 22.sp,
-    lineHeight = 28.sp,
-    letterSpacing = 1.sp
+    fontSize = 18.sp,
+    lineHeight = 24.sp,
+    letterSpacing = (-0.2).sp,
+    fontFeatureSettings = "tnum"
 )
 
 val DigitalTechnicalStyle = TextStyle(
     fontFamily = OrbitronFontFamily,
-    fontWeight = FontWeight.Medium,
-    fontSize = 15.sp,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 14.sp,
     lineHeight = 20.sp,
-    letterSpacing = 0.5.sp
+    letterSpacing = 0.sp,
+    fontFeatureSettings = "tnum"
 )
 
 val WadeTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = OrbitronFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 48.sp,
-        lineHeight = 56.sp
+        fontSize = 44.sp,
+        lineHeight = 52.sp,
+        letterSpacing = (-0.5).sp,
+        fontFeatureSettings = "tnum"
     ),
     displaySmall = TextStyle(
         fontFamily = OrbitronFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 30.sp,
-        lineHeight = 36.sp
+        fontSize = 28.sp,
+        lineHeight = 34.sp,
+        letterSpacing = (-0.3).sp,
+        fontFeatureSettings = "tnum"
     ),
     headlineLarge = TextStyle(
         fontFamily = TajawalFontFamily,
@@ -78,7 +84,7 @@ val WadeTypography = Typography(
     titleMedium = TextStyle(
         fontFamily = TajawalFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 16.sp,
+        fontSize = 15.sp,
         lineHeight = 22.sp
     ),
     titleSmall = TextStyle(
@@ -95,7 +101,7 @@ val WadeTypography = Typography(
     ),
     bodyMedium = TextStyle(
         fontFamily = TajawalFontFamily,
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 20.sp
     ),
@@ -103,7 +109,7 @@ val WadeTypography = Typography(
         fontFamily = TajawalFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
-        lineHeight = 16.sp
+        lineHeight = 17.sp
     ),
     labelLarge = TextStyle(
         fontFamily = TajawalFontFamily,
@@ -113,7 +119,7 @@ val WadeTypography = Typography(
     ),
     labelMedium = TextStyle(
         fontFamily = TajawalFontFamily,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 12.sp,
         lineHeight = 16.sp
     ),
@@ -121,6 +127,6 @@ val WadeTypography = Typography(
         fontFamily = TajawalFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
-        lineHeight = 14.sp
+        lineHeight = 15.sp
     )
 )

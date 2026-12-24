@@ -84,66 +84,80 @@ fun LaserInputField(
     placeholder: String,
     onSnipeClick: () -> Unit,
     modifier: Modifier = Modifier,
-    accentColor: Color = LocalWadeColors.current.cyberBlue,
-    testTagPrefix: String = "laser_field"
+    accentColor: Color = LocalWadeColors.current.neonCyan,
+    testTagPrefix: String = "laser_field",
+    label: String? = null
 ) {
     val wade = LocalWadeColors.current
-    Row(
-        modifier = modifier
-            .height(52.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(wade.inputSurface)
-            .border(1.dp, accentColor.copy(alpha = 0.35f), RoundedCornerShape(14.dp)),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .width(48.dp)
-                .fillMaxHeight()
-                .background(accentColor.copy(alpha = 0.14f))
-                .clickable(onClick = onSnipeClick)
-                .testTag("${testTagPrefix}_snipe"),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.GpsFixed,
-                contentDescription = stringResource(R.string.cd_snipe_laser),
-                tint = accentColor,
-                modifier = Modifier.size(20.dp)
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (!label.isNullOrBlank()) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 4.dp)
             )
         }
-        Box(
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 10.dp),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .height(52.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(wade.inputSurface)
+                .border(1.dp, accentColor.copy(alpha = 0.30f), RoundedCornerShape(14.dp)),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            if (value.isEmpty()) {
-                Text(
-                    text = placeholder,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
+            Box(
+                modifier = Modifier
+                    .width(48.dp)
+                    .fillMaxHeight()
+                    .background(accentColor.copy(alpha = 0.12f))
+                    .clickable(onClick = onSnipeClick)
+                    .testTag("${testTagPrefix}_snipe"),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.GpsFixed,
+                    contentDescription = stringResource(R.string.cd_snipe_laser),
+                    tint = accentColor,
+                    modifier = Modifier.size(19.dp)
                 )
             }
-            BasicTextField(
-                value = value,
-                onValueChange = { input ->
-                    onValueChange(normalizeNumericInput(input, allowDecimal = true))
-                },
-                singleLine = true,
-                textStyle = DigitalTechnicalStyle.copy(
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center
-                ),
-                cursorBrush = SolidColor(accentColor),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("${testTagPrefix}_input")
-            )
+                    .weight(1f)
+                    .padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                if (value.isEmpty()) {
+                    Text(
+                        text = placeholder,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center
+                    )
+                }
+                BasicTextField(
+                    value = value,
+                    onValueChange = { input ->
+                        onValueChange(normalizeNumericInput(input, allowDecimal = true))
+                    },
+                    singleLine = true,
+                    textStyle = DigitalTechnicalStyle.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center
+                    ),
+                    cursorBrush = SolidColor(accentColor),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("${testTagPrefix}_input")
+                )
+            }
         }
     }
 }
@@ -244,24 +258,28 @@ fun ToolHeaderBar(
     title: String,
     accentColor: Color,
     onClose: () -> Unit,
+    subtitle: String? = null,
     trailingContent: @Composable (() -> Unit)? = null
 ) {
     val wade = LocalWadeColors.current
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp),
+        shape = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp),
         border = BorderStroke(1.dp, wade.glassBorder),
-        shadowElevation = 4.dp,
+        shadowElevation = 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
                 IconButton(
                     onClick = onClose,
                     modifier = Modifier
@@ -277,13 +295,27 @@ fun ToolHeaderBar(
                     )
                 }
                 Spacer(Modifier.width(12.dp))
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = accentColor
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = accentColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
             if (trailingContent != null) {
+                Spacer(Modifier.width(8.dp))
                 trailingContent()
             }
         }
@@ -296,9 +328,14 @@ fun SegmentedToggleRow(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    activeColor: Color = LocalWadeColors.current.cyberBlue
+    activeColor: Color = LocalWadeColors.current.dataYellow
 ) {
     val wade = LocalWadeColors.current
+    val activeTextColor = if (activeColor == wade.dataYellow && MaterialTheme.colorScheme.primary == wade.dataYellow) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        Color.White
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -316,14 +353,14 @@ fun SegmentedToggleRow(
                 color = if (selected) activeColor else Color.Transparent,
                 modifier = Modifier
                     .weight(1f)
-                    .height(44.dp)
+                    .height(48.dp)
                     .testTag("segment_$idx")
             ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (selected) Color.White else MaterialTheme.colorScheme.outline,
+                        color = if (selected) activeTextColor else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

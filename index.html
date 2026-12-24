@@ -7,7 +7,7 @@
 
 <!-- PWA Manifest & Theme (Android Chrome / Edge / Samsung Internet) -->
 <link rel="manifest" href="./manifest.webmanifest"/>
-<meta name="theme-color" content="#10131a"/>
+<meta name="theme-color" content="#111317"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 
 <!-- iOS Safari Home-Screen App Support (iPhone / iPad) -->
@@ -26,53 +26,54 @@
     theme: {
       extend: {
         colors: {
-          "on-background": "#e1e2ec",
-          "success-green": "#22c55e",
-          "data-yellow": "#eab308",
-          "background": "#10131a",
-          "outline": "#8c909f",
-          "glass-border": "rgba(255, 255, 255, 0.08)",
-          "error-red": "#ef4444",
-          "primary": "#adc6ff",
-          "secondary": "#4cd7f6",
-          "surface-container-lowest": "#0b0e15",
-          "surface-container": "#1d2027",
-          "surface": "#10131a",
-          "cyber-blue": "#3b82f6",
-          "on-surface": "#e1e2ec",
-          "surface-container-low": "#191b23",
-          "surface-container-high": "#272a31",
-          "surface-container-highest": "#32353c",
-          "neon-cyan": "#06b6d4",
-          "surface-bright": "#363941"
+          "on-background": "#f1efea",
+          "success-green": "#34d399",
+          "data-yellow": "#d1b06c",
+          "background": "#111317",
+          "outline": "#949087",
+          "glass-border": "rgba(241, 239, 234, 0.11)",
+          "error-red": "#f06a6a",
+          "primary": "#d1b06c",
+          "secondary": "#7be1ee",
+          "surface-container-lowest": "#0b0d10",
+          "surface-container": "#1c2027",
+          "surface": "#111317",
+          "cyber-blue": "#4f8ff0",
+          "on-surface": "#f1efea",
+          "surface-container-low": "#171a20",
+          "surface-container-high": "#252a33",
+          "surface-container-highest": "#2f3540",
+          "neon-cyan": "#2ec4d6",
+          "surface-bright": "#343b47"
         },
         fontFamily: {
-          "body-default": ["Tajawal", "system-ui", "sans-serif"],
-          "headline-md": ["Tajawal", "system-ui", "sans-serif"],
-          "headline-lg": ["Tajawal", "system-ui", "sans-serif"],
-          "caption-bold": ["Tajawal", "system-ui", "sans-serif"],
-          "micro-metadata": ["Tajawal", "system-ui", "sans-serif"],
-          "label-technical": ["Orbitron", "monospace"],
-          "display-digital": ["Orbitron", "monospace"]
+          "body-default": ["IBM Plex Sans Arabic", "system-ui", "sans-serif"],
+          "headline-md": ["IBM Plex Sans Arabic", "system-ui", "sans-serif"],
+          "headline-lg": ["IBM Plex Sans Arabic", "system-ui", "sans-serif"],
+          "caption-bold": ["IBM Plex Sans Arabic", "system-ui", "sans-serif"],
+          "micro-metadata": ["IBM Plex Sans Arabic", "system-ui", "sans-serif"],
+          "label-technical": ["JetBrains Mono", "monospace"],
+          "display-digital": ["JetBrains Mono", "monospace"]
         }
       }
     }
   };
 </script>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap');
-  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap');
 
   :root {
-    --primary: #3b82f6;
-    --dark-bg: #10131a;
-    --glass-bg: rgba(29, 32, 39, 0.94);
-    --glass-border: rgba(255, 255, 255, 0.08);
-    --cyber-blue: #3b82f6;
-    --neon-cyan: #06b6d4;
-    --success-green: #22c55e;
-    --data-yellow: #eab308;
-    --error-red: #ef4444;
+    --primary: #d1b06c;
+    --on-primary: #1a160b;
+    --dark-bg: #111317;
+    --glass-bg: rgba(28, 32, 39, 0.94);
+    --glass-border: rgba(241, 239, 234, 0.11);
+    --cyber-blue: #4f8ff0;
+    --neon-cyan: #2ec4d6;
+    --success-green: #34d399;
+    --data-yellow: #d1b06c;
+    --error-red: #f06a6a;
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
   }
@@ -83,7 +84,7 @@
     #projectDetailsModal { position: absolute; left: 0; top: 0; width: 100%; height: auto; background: white !important; color: black !important; border: none; z-index: 9999; display: block !important; }
     #invoiceArea { display: block !important; padding: 20px; width: 100%; }
     .no-print, .modal-header { display: none !important; }
-    table { width: 100%; border-collapse: collapse; margin-top: 20px; font-family: 'Tajawal', sans-serif; font-size: 12pt; direction: rtl; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; font-family: 'IBM Plex Sans Arabic', sans-serif; font-size: 12pt; direction: rtl; }
     th { background-color: #f3f4f6 !important; border: 1px solid #000; padding: 10px; text-align: right; }
     td { border: 1px solid #000; padding: 8px; text-align: right; }
   }
@@ -92,11 +93,11 @@
     height: 100%;
     margin: 0;
     padding: 0;
-    font-family: 'Tajawal', system-ui, -apple-system, sans-serif;
+    font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
     background-color: var(--dark-bg);
-    background-image: radial-gradient(rgba(148, 163, 184, 0.085) 1px, transparent 1px);
-    background-size: 22px 22px;
-    color: #e1e2ec;
+    background-image: radial-gradient(rgba(209, 176, 108, 0.065) 1px, transparent 1px);
+    background-size: 26px 26px;
+    color: #f1efea;
     overflow: hidden;
     transition: background-color 0.25s, color 0.25s;
     -webkit-tap-highlight-color: transparent;
@@ -104,33 +105,40 @@
   }
 
   body.sun-mode {
-    --dark-bg: #f1f5f9;
-    --glass-bg: rgba(255, 255, 255, 0.96);
-    --glass-border: rgba(15, 23, 42, 0.12);
+    --primary: #967028;
+    --on-primary: #ffffff;
+    --dark-bg: #f6f4ef;
+    --glass-bg: rgba(255, 255, 255, 0.97);
+    --glass-border: #d4cfc3;
+    --neon-cyan: #0e7490;
+    --data-yellow: #967028;
     background-image: none;
-    color: #0f172a;
+    color: #14161a;
   }
-  body.sun-mode .text-on-surface { color: #0f172a !important; }
-  body.sun-mode .text-outline { color: #475569 !important; }
+  body.sun-mode .text-on-surface { color: #14161a !important; }
+  body.sun-mode .text-outline { color: #4a4e57 !important; }
+  body.sun-mode .text-primary,
+  body.sun-mode .text-data-yellow { color: #967028 !important; }
+  body.sun-mode .text-neon-cyan { color: #0e7490 !important; }
   body.sun-mode .bg-surface-container-low,
   body.sun-mode .bg-surface-container,
   body.sun-mode .bg-surface-container-high,
-  body.sun-mode .bg-surface-container-lowest { background-color: #ffffff !important; color: #0f172a; }
-  body.sun-mode .glass { box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08); }
-  body.sun-mode .nav-dock { background: rgba(255, 255, 255, 0.96); border-color: #cbd5e1; }
-  body.sun-mode .input-wrapper { background: #e2e8f0 !important; border-color: #cbd5e1 !important; }
-  body.sun-mode .wade-input { color: #0f172a !important; }
-  body.sun-mode .seg-control { background: #e2e8f0 !important; }
-  body.sun-mode .seg-btn { color: #475569; }
+  body.sun-mode .bg-surface-container-lowest { background-color: #ffffff !important; color: #14161a; }
+  body.sun-mode .glass { box-shadow: 0 4px 16px rgba(20, 22, 26, 0.07); }
+  body.sun-mode .nav-dock { background: rgba(255, 255, 255, 0.97); border-color: #d4cfc3; }
+  body.sun-mode .input-wrapper { background: #efece5 !important; border-color: #d4cfc3 !important; }
+  body.sun-mode .wade-input { color: #14161a !important; }
+  body.sun-mode .seg-control { background: #efece5 !important; }
+  body.sun-mode .seg-btn { color: #4a4e57; }
   body.sun-mode .seg-btn.active { color: #ffffff; background: var(--primary); }
   body.sun-mode .tool-list-item,
   body.sun-mode .tool-grid-card,
-  body.sun-mode .kpi-tile { background: #ffffff; border-color: #cbd5e1; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05); }
-  body.sun-mode .disclaimer-banner { background: #fffbeb; border-color: #f59e0b; color: #78350f; }
-  body.sun-mode .disclaimer-banner .disclaimer-sub { color: #92400e; }
-  body.sun-mode .confirm-box { background: #fffbeb; border-color: #f59e0b; color: #0f172a; }
-  body.sun-mode .waste-chip { background: #e2e8f0; color: #334155; border-color: #cbd5e1; }
-  body.sun-mode .waste-chip.active { background: #d97706; color: #ffffff; border-color: #d97706; }
+  body.sun-mode .kpi-tile { background: #ffffff; border-color: #d4cfc3; box-shadow: 0 2px 10px rgba(20, 22, 26, 0.04); }
+  body.sun-mode .disclaimer-banner { background: #fbf6e8; border-color: #c59b43; color: #5c430e; }
+  body.sun-mode .disclaimer-banner .disclaimer-sub { color: #785917; }
+  body.sun-mode .confirm-box { background: #fbf6e8; border-color: #c59b43; color: #14161a; }
+  body.sun-mode .waste-chip { background: #efece5; color: #3a3f4b; border-color: #d4cfc3; }
+  body.sun-mode .waste-chip.active { background: #967028; color: #ffffff; border-color: #967028; }
 
   .app-header {
     padding-top: calc(12px + var(--safe-top));
@@ -159,36 +167,36 @@
     max-width: 520px;
     margin: 0 auto;
     height: 70px;
-    background: rgba(15, 23, 42, 0.95);
+    background: rgba(22, 26, 32, 0.95);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    border-radius: 24px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 22px;
+    border: 1px solid var(--glass-border);
     display: flex;
     justify-content: space-around;
     align-items: center;
     z-index: 50;
-    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.4);
   }
   .nav-item {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    width: 68px;
-    height: 56px;
-    color: #8990a8;
-    transition: 0.25s;
-    border-radius: 18px;
+    width: 72px;
+    height: 54px;
+    color: #949087;
+    transition: 0.22s;
+    border-radius: 16px;
     cursor: pointer;
     border: none;
     background: transparent;
   }
   .nav-item.active {
-    color: #ffffff;
+    color: var(--on-primary);
     background: var(--primary);
-    transform: translateY(-12px);
-    box-shadow: 0 8px 22px rgba(59, 130, 246, 0.5);
+    transform: translateY(-6px);
+    box-shadow: 0 6px 20px rgba(209, 176, 108, 0.32);
   }
   .tool-overlay {
     position: fixed;
@@ -215,7 +223,7 @@
   }
   .input-wrapper:focus-within {
     border-color: var(--primary);
-    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+    box-shadow: 0 0 0 2px rgba(209, 176, 108, 0.22);
   }
   .wade-input {
     flex: 1;
@@ -223,18 +231,19 @@
     border: none;
     color: inherit;
     outline: none;
-    font-family: 'Orbitron', monospace;
-    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
     text-align: center;
-    font-size: 15px;
+    font-size: 14px;
     width: 100%;
     padding: 0 8px;
   }
   .snipe-btn {
-    width: 46px;
+    width: 48px;
     height: 100%;
-    background: rgba(59, 130, 246, 0.14);
-    color: #60a5fa;
+    background: rgba(46, 196, 214, 0.12);
+    color: var(--neon-cyan);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -242,14 +251,14 @@
     border-left: 1px solid rgba(255, 255, 255, 0.06);
     flex-shrink: 0;
   }
-  .snipe-btn:active { background: var(--primary); color: #ffffff; }
+  .snipe-btn:active { background: var(--neon-cyan); color: #07191d; }
 
   .btn-main {
-    background: linear-gradient(135deg, #3b82f6, #2563eb);
-    color: #ffffff;
+    background: var(--primary);
+    color: var(--on-primary);
     border-radius: 14px;
     font-weight: 700;
-    box-shadow: 0 4px 15px rgba(59, 130, 246, 0.32);
+    box-shadow: 0 4px 14px rgba(209, 176, 108, 0.24);
     transition: 0.2s;
     width: 100%;
     padding: 13px;
@@ -273,10 +282,11 @@
   }
   .seg-btn {
     flex: 1;
+    min-height: 44px;
     padding: 10px 8px;
     border-radius: 10px;
     font-size: 12px;
-    color: #8990a8;
+    color: #949087;
     font-weight: 700;
     background: transparent;
     transition: 0.2s;
@@ -285,7 +295,7 @@
     border: none;
     text-align: center;
   }
-  .seg-btn.active { background: var(--primary); color: #ffffff; }
+  .seg-btn.active { background: var(--primary); color: var(--on-primary); }
 
   .tool-list-item {
     background: rgba(255, 255, 255, 0.035);
@@ -409,7 +419,7 @@
   }
 
   .custom-scroll::-webkit-scrollbar { width: 0px; height: 0px; }
-  .digital { font-family: 'Orbitron', monospace; font-variant-numeric: tabular-nums; }
+  .digital { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
   .modal-overlay {
     position: fixed;
     inset: 0;
@@ -425,33 +435,48 @@
 </head>
 <body class="bg-background text-on-background">
 
-<!-- HEADER -->
-<header class="app-header fixed top-0 left-0 right-0 px-4 flex justify-between items-center z-40 glass rounded-b-3xl border-t-0 border-x-0">
-  <div class="flex items-center gap-2.5">
-    <button aria-label="الإعدادات" class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center text-outline active:scale-90 transition border border-glass-border" onclick="openSettings()">
-      <i class="fas fa-cog"></i>
-    </button>
-    <div id="btStatus" class="w-2.5 h-2.5 bg-error-red rounded-full shadow-[0_0_8px_#ef4444]"></div>
-    <span class="font-bold text-sm text-primary tracking-wider">WADE PRO DECOR</span>
-  </div>
+<!-- HEADER (Uncluttered 2-Row Architectural Studio + Dedicated Laser Telemetry Bar) -->
+<header class="fixed top-0 left-0 right-0 px-3.5 pb-2.5 z-40 glass rounded-b-3xl border-t-0 border-x-0" style="padding-top: calc(10px + var(--safe-top));">
+  <div class="max-w-2xl mx-auto space-y-2">
+    <div class="flex justify-between items-center gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-data-yellow/15 border border-data-yellow/35 flex items-center justify-center shrink-0">
+          <span class="font-extrabold text-sm text-data-yellow">W</span>
+        </div>
+        <div class="leading-tight min-w-0">
+          <span class="block font-bold text-sm text-on-surface tracking-wide truncate">WADE PRO</span>
+          <span class="block text-[10px] font-semibold text-data-yellow tracking-wider">DECOR ULTIMATE</span>
+        </div>
+      </div>
 
-  <div id="globalLaserVal" class="digital font-bold text-lg text-cyber-blue drop-shadow-[0_0_8px_rgba(59,130,246,0.5)]">0.000 m</div>
+      <div class="flex gap-1.5 shrink-0">
+        <button id="sunBtn" aria-label="الوضع النهاري" class="w-11 h-11 rounded-full bg-data-yellow/10 flex items-center justify-center text-data-yellow border border-data-yellow/25 active:scale-90 transition" onclick="toggleSunMode()">
+          <i class="fas fa-sun text-xs"></i>
+        </button>
+        <button id="globalAudioBtn" aria-label="الصوت" class="w-11 h-11 rounded-full bg-surface-container-high flex items-center justify-center text-outline border border-glass-border active:scale-90 transition" onclick="toggleGlobalAudio()">
+          <i class="fas fa-volume-up text-xs text-neon-cyan"></i>
+        </button>
+        <button aria-label="الإعدادات" class="w-11 h-11 rounded-full bg-surface-container-high flex items-center justify-center text-outline active:scale-90 transition border border-glass-border" onclick="openSettings()">
+          <i class="fas fa-cog text-xs"></i>
+        </button>
+      </div>
+    </div>
 
-  <div class="flex gap-1.5">
-    <button id="sunBtn" aria-label="الوضع النهاري" class="w-10 h-10 rounded-full bg-data-yellow/10 flex items-center justify-center text-data-yellow border border-data-yellow/25 active:scale-90 transition" onclick="toggleSunMode()">
-      <i class="fas fa-sun text-xs"></i>
-    </button>
-    <button id="globalAudioBtn" aria-label="الصوت" class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center text-outline border border-glass-border active:scale-90 transition" onclick="toggleGlobalAudio()">
-      <i class="fas fa-volume-up text-xs text-neon-cyan"></i>
-    </button>
-    <button aria-label="جهاز الليزر" class="w-10 h-10 rounded-full bg-cyber-blue/15 text-cyber-blue flex items-center justify-center border border-cyber-blue/30 active:scale-90 transition" onclick="openLaserModal()">
-      <i class="fab fa-bluetooth-b text-xs"></i>
+    <button onclick="openLaserModal()" class="w-full h-10 px-3 rounded-xl bg-surface-container-low border border-neon-cyan/25 flex items-center justify-between active:scale-[0.99] transition">
+      <div class="flex items-center gap-2">
+        <div id="btStatus" class="w-2.5 h-2.5 bg-error-red rounded-full"></div>
+        <span class="text-[11px] font-semibold text-outline">قراءة الليزر المباشرة</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="globalLaserVal" class="digital font-bold text-base text-neon-cyan">0.000 m</span>
+        <i class="fab fa-bluetooth-b text-xs text-neon-cyan"></i>
+      </div>
     </button>
   </div>
 </header>
 
 <!-- MAIN SCROLLABLE CONTENT -->
-<main id="mainContainer" class="h-full overflow-y-auto custom-scroll px-4 max-w-2xl mx-auto" style="padding-top: calc(84px + var(--safe-top)); padding-bottom: calc(115px + var(--safe-bottom));">
+<main id="mainContainer" class="h-full overflow-y-auto custom-scroll px-4 max-w-2xl mx-auto" style="padding-top: calc(122px + var(--safe-top)); padding-bottom: calc(115px + var(--safe-bottom));">
 
   <!-- SMART INSTALL BANNER (Android Chrome & iPhone Safari) -->
   <div id="installBanner" class="hidden mb-4 glass p-3.5 rounded-2xl border border-cyber-blue/40 flex items-center justify-between gap-3">
@@ -465,12 +490,12 @@
     <button id="installActionBtn" class="bg-data-yellow text-background font-bold text-xs px-3.5 py-2.5 rounded-xl shrink-0 active:scale-95 transition" onclick="triggerInstallFlow()">تثبيت</button>
   </div>
 
-  <!-- HOME TAB -->
+  <!-- HOME TAB (4-Tier Architectural Workflow Hierarchy) -->
   <section id="tab_home" class="page-section space-y-4">
-    <!-- ENGINEERING KPI STRIP -->
+    <!-- 1. COMPACT KPI STRIP -->
     <div class="grid grid-cols-3 gap-2.5">
       <div class="kpi-tile">
-        <span class="text-[11px] text-outline flex items-center gap-1"><i class="fas fa-folder text-cyber-blue text-[10px]"></i> المشاريع</span>
+        <span class="text-[11px] text-outline flex items-center gap-1"><i class="fas fa-folder text-data-yellow text-[10px]"></i> المشاريع</span>
         <span id="kpiProjects" class="digital text-lg font-bold text-on-surface">0</span>
       </div>
       <div class="kpi-tile">
@@ -478,106 +503,108 @@
         <span id="kpiArea" class="digital text-lg font-bold text-neon-cyan">0.0 m²</span>
       </div>
       <div class="kpi-tile">
-        <span class="text-[11px] text-outline flex items-center gap-1"><i class="fas fa-percent text-data-yellow text-[10px]"></i> هامش التلف</span>
+        <span class="text-[11px] text-outline flex items-center gap-1"><i class="fas fa-percent text-data-yellow text-[10px]"></i> الهالك</span>
         <span id="kpiWaste" class="digital text-lg font-bold text-data-yellow">5%</span>
       </div>
     </div>
 
-    <!-- PROJECTS CARD -->
+    <!-- 2. PRIMARY DAILY WORKFLOWS (Hero 2-Column) -->
+    <div class="space-y-2">
+      <span class="text-xs font-bold text-outline px-1 block">المسارات الرئيسية</span>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="tool-grid-card !min-h-[140px] border-neon-cyan/35" onclick="openTool('full_house')">
+          <div class="absolute top-0 left-0 right-0 h-[3px] bg-neon-cyan"></div>
+          <div class="flex items-center justify-between">
+            <div class="tool-icon bg-neon-cyan/15 text-neon-cyan"><i class="fas fa-ruler-combined"></i></div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-neon-cyan/15 text-neon-cyan">14 شكلاً</span>
+          </div>
+          <div>
+            <p class="font-bold text-base text-on-surface">ذرعة الديكورات</p>
+            <p class="text-[11px] text-outline leading-snug mt-0.5">جدران، أسقف، أعمدة، أقواس وفتحات</p>
+          </div>
+        </div>
+
+        <div class="tool-grid-card !min-h-[140px] border-data-yellow/35" onclick="openTool('materials')">
+          <div class="absolute top-0 left-0 right-0 h-[3px] bg-data-yellow"></div>
+          <div class="flex items-center justify-between">
+            <div class="tool-icon bg-data-yellow/15 text-data-yellow"><i class="fas fa-fill-drip"></i></div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-data-yellow/15 text-data-yellow">15 نظاماً</span>
+          </div>
+          <div>
+            <p class="font-bold text-base text-on-surface">تخمين الديكور</p>
+            <p class="text-[11px] text-outline leading-snug mt-0.5">San Marco، عبوات، تكلفة وربح</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. PROJECTS WORKSPACE CARD -->
     <div class="glass p-4 relative overflow-hidden rounded-3xl">
-      <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-cyber-blue via-neon-cyan to-cyber-blue"></div>
-      <div class="flex justify-between items-center mb-3">
-        <div>
+      <div class="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-data-yellow/25 via-data-yellow to-data-yellow/25"></div>
+      <div class="flex justify-between items-center mb-3 gap-2">
+        <div class="min-w-0">
           <h2 class="font-extrabold text-lg text-on-surface">المشاريع والكشوفات</h2>
           <p class="text-xs text-outline">حفظ محلي فوري مع تصدير فواتير وتقارير</p>
         </div>
-        <button aria-label="مشروع جديد" class="h-11 px-3.5 rounded-xl bg-cyber-blue text-white flex items-center gap-1.5 font-bold text-xs shadow-lg active:scale-95 transition" onclick="openProjectModal()">
-          <i class="fas fa-plus"></i><span>مشروع</span>
+        <button aria-label="مشروع جديد" class="h-12 px-4 rounded-xl bg-data-yellow text-[#1a160b] flex items-center gap-1.5 font-bold text-xs shadow-md shrink-0 active:scale-95 transition" onclick="openProjectModal()">
+          <i class="fas fa-plus"></i><span>جديد</span>
         </button>
       </div>
-      <input id="projSearch" oninput="renderProjects()" placeholder="بحث عن مشروع..." class="hidden w-full mb-2.5 px-3 py-2 text-sm rounded-xl bg-surface-container-low border border-glass-border text-on-surface outline-none focus:border-cyber-blue"/>
+      <input id="projSearch" oninput="renderProjects()" placeholder="بحث عن مشروع..." class="hidden w-full mb-2.5 px-3 py-2 text-sm rounded-xl bg-surface-container-low border border-glass-border text-on-surface outline-none focus:border-data-yellow"/>
       <div id="projectsList" class="space-y-2 max-h-56 overflow-y-auto custom-scroll"></div>
     </div>
 
+    <!-- 4. SECONDARY FIELD PRECISION TOOLS -->
     <div class="flex items-center justify-between px-1">
       <div class="flex items-center gap-2">
-        <i class="fas fa-paint-roller text-cyber-blue text-xs"></i>
-        <span class="text-xs font-bold text-outline">أدوات الديكور والأصباغ الحديثة</span>
+        <i class="fas fa-compass-drafting text-data-yellow text-xs"></i>
+        <span class="text-xs font-bold text-outline">أدوات ميدانية مساعدة</span>
       </div>
-      <span class="text-[10px] text-outline bg-surface-container-high px-2 py-0.5 rounded-full border border-glass-border">15 نظام ديكور</span>
+      <span class="text-[10px] text-outline bg-surface-container-high px-2 py-0.5 rounded-full border border-glass-border">4 أدوات</span>
     </div>
 
-    <!-- 2-COLUMN SPECIALIZED DECORATIVE TOOL GRID -->
     <div class="grid grid-cols-2 gap-3">
-      <div class="tool-grid-card" onclick="openTool('full_house')">
-        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-neon-cyan to-cyber-blue"></div>
+      <div class="tool-grid-card !min-h-[112px]" onclick="openTool('compare')">
         <div class="flex items-center justify-between">
-          <div class="tool-icon bg-neon-cyan/15 text-neon-cyan"><i class="fas fa-ruler-combined"></i></div>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-neon-cyan/15 text-neon-cyan">14 شكل</span>
-        </div>
-        <div>
-          <p class="font-bold text-sm text-on-surface">ذرعة الديكورات</p>
-          <p class="text-[11px] text-outline leading-snug mt-0.5">جدران، أسقف، أعمدة، أقواس وتجاويف</p>
-        </div>
-      </div>
-
-      <div class="tool-grid-card" onclick="openTool('materials')">
-        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-data-yellow to-amber-500"></div>
-        <div class="flex items-center justify-between">
-          <div class="tool-icon bg-data-yellow/15 text-data-yellow"><i class="fas fa-fill-drip"></i></div>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-data-yellow/15 text-data-yellow">15 نظام TDS</span>
-        </div>
-        <div>
-          <p class="font-bold text-sm text-on-surface">تخمين الديكور</p>
-          <p class="text-[11px] text-outline leading-snug mt-0.5">San Marco، مارمورينو، ميكروسمنت، أصباغ</p>
-        </div>
-      </div>
-
-      <div class="tool-grid-card" onclick="openTool('compare')">
-        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-success-green to-emerald-400"></div>
-        <div class="flex items-center justify-between">
-          <div class="tool-icon bg-success-green/15 text-success-green"><i class="fas fa-scale-balanced"></i></div>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-success-green/15 text-success-green">مقارنة</span>
+          <div class="tool-icon !w-9 !h-9 !text-base bg-success-green/15 text-success-green"><i class="fas fa-scale-balanced"></i></div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-success-green/12 text-success-green">مقارنة</span>
         </div>
         <div>
           <p class="font-bold text-sm text-on-surface">مقارنة المواد</p>
-          <p class="text-[11px] text-outline leading-snug mt-0.5">قارن الاستهلاك، العبوات وسعر المتر</p>
+          <p class="text-[11px] text-outline leading-snug mt-0.5">الاستهلاك والعبوات وسعر المتر</p>
         </div>
       </div>
 
-      <div class="tool-grid-card" onclick="openTool('level')">
-        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 to-orange-500"></div>
+      <div class="tool-grid-card !min-h-[112px]" onclick="openTool('level')">
         <div class="flex items-center justify-between">
-          <div class="tool-icon bg-data-yellow/15 text-data-yellow"><i class="fas fa-balance-scale"></i></div>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-data-yellow/15 text-data-yellow">0° / 90°</span>
+          <div class="tool-icon !w-9 !h-9 !text-base bg-neon-cyan/15 text-neon-cyan"><i class="fas fa-balance-scale"></i></div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-neon-cyan/12 text-neon-cyan">0° / 90°</span>
         </div>
         <div>
           <p class="font-bold text-sm text-on-surface">القبان الرقمي</p>
-          <p class="text-[11px] text-outline leading-snug mt-0.5">وزن إطارات الجبس والفواصل بدقة</p>
+          <p class="text-[11px] text-outline leading-snug mt-0.5">وزن إطارات الجبس والفواصل</p>
         </div>
       </div>
 
-      <div class="tool-grid-card" onclick="openTool('pyth')">
-        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-purple-500 to-fuchsia-500"></div>
+      <div class="tool-grid-card !min-h-[112px]" onclick="openTool('pyth')">
         <div class="flex items-center justify-between">
-          <div class="tool-icon bg-purple-500/15 text-purple-400"><i class="fas fa-draw-polygon"></i></div>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-400">واجهات</span>
+          <div class="tool-icon !w-9 !h-9 !text-base bg-data-yellow/15 text-data-yellow"><i class="fas fa-draw-polygon"></i></div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-data-yellow/12 text-data-yellow">واجهات</span>
         </div>
         <div>
           <p class="font-bold text-sm text-on-surface">فيثاغورس</p>
-          <p class="text-[11px] text-outline leading-snug mt-0.5">قياس ارتفاعات الواجهات والأقواس</p>
+          <p class="text-[11px] text-outline leading-snug mt-0.5">ارتفاعات الواجهات والأقواس</p>
         </div>
       </div>
 
-      <div class="tool-grid-card" onclick="openTool('wall_area')">
-        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-pink-500 to-rose-500"></div>
+      <div class="tool-grid-card !min-h-[112px]" onclick="openTool('wall_area')">
         <div class="flex items-center justify-between">
-          <div class="tool-icon bg-pink-500/15 text-pink-400"><i class="fas fa-vector-square"></i></div>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-500/15 text-pink-400">سريع</span>
+          <div class="tool-icon !w-9 !h-9 !text-base bg-white/10 text-on-surface"><i class="fas fa-vector-square"></i></div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-outline">سريع</span>
         </div>
         <div>
           <p class="font-bold text-sm text-on-surface">جدران فقط (سريع)</p>
-          <p class="text-[11px] text-outline leading-snug mt-0.5">جمع أطوال الجدران وترحيل للذرعة</p>
+          <p class="text-[11px] text-outline leading-snug mt-0.5">جمع أطوال الجدران وترحيل</p>
         </div>
       </div>
     </div>
@@ -1782,15 +1809,6 @@ function undoLastFHItem() {
   renderFHLogAndTotals();
 }
 
-function jumpBoqSystemToEstimator(sysName, area) {
-  const sys = DECOR_SYSTEMS.find(s => s.name === sysName) || DECOR_SYSTEMS[0];
-  openTool('materials');
-  switchMatTab(sys.id);
-  document.getElementById('decorDirectArea').value = area.toFixed(2);
-  document.getElementById('matZoneLabel').value = sysName;
-  calcMaterials();
-}
-
 function renderFHLogAndTotals() {
   const gross = currentSessionLog.rooms.reduce((s, r) => s + r.area, 0);
   const ops = currentSessionLog.openings.reduce((s, o) => s + o.area, 0);
@@ -1809,7 +1827,6 @@ function renderFHLogAndTotals() {
         <span class="font-bold text-on-surface">${escapeHtml(name)}</span>
         <div class="flex items-center gap-2">
           <span class="digital text-neon-cyan font-bold">${val.toFixed(2)} m²</span>
-          <button onclick="jumpBoqSystemToEstimator('${escapeHtml(name)}', ${val})" class="px-2 py-1 rounded-lg bg-data-yellow/20 text-data-yellow text-[10px] font-bold">تخمين</button>
         </div>
       </div>`
     ).join('');
